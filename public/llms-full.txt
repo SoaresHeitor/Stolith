@@ -1,0 +1,121 @@
+# STOLITH v6.0 // Local-First Sovereign Systems Registry
+
+> 100% static, local-first, zero-server Swiss-Brutalist architectural showcase and bespoke 1-Bit WebGPU 3D monument registry for Heitor Soares Silva.
+
+## Canonical Routes (4 Routes)
+- [Index](/) - Apex Hierarchy showcase (#01 DemiarchNative full-width above #02 Erudia, #03 AGON, #04 Kithord) with live hover-morphing 3D monuments.
+- [Chamber & Matrix](/projects) - Interactive 3D Monument Chamber and sortable specification matrix.
+- [Node Dossier](/node/demiarch-native) - 65/35 asymmetric dossier with sticky access rail, local build commands, and click-to-slice architecture layers.
+- [Vault & Ledger](/vault) - Access matrix, local Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, doctrine, and dynamic Air-Gap export.
+
+## Sovereign Hierarchy (Exact Order)
+- [RANK-01 DemiarchNative](/node/demiarch-native) ([JSON](/node/demiarch-native.json)): Sovereign Native v33.0 Spatial OS that embeds live Win32/UWP windows as 3D Monoliths inside a 144+ FPS D3D11/Vulkan/Metal voxel world.
+- [RANK-02 Erudia OS](/node/erudia-os) ([JSON](/node/erudia-os.json)): Zero-gamification learning OS with a ray-traced Schwarzschild core, 5-language typed i18n, 30+ routes, and Groq LLaMA 3.3 70B oracles.
+- [RANK-03 AGON v2.0](/node/agon-v2) ([JSON](/node/agon-v2.json)): 1-bit brutalist cognitive trainer with Progressive UI Subtraction, Panopticon Sentinel Eye, 9 protocols, and 7 native Rust daemons.
+- [RANK-04 Kithord v14.0](/node/kithord-v2) ([JSON](/node/kithord-v2.json)): WebGPU/TSL 3D guitar studio with single-manifold IK hands, 48-voice waveguide DSP, dual Rust/WASM crates, and neural AMT.
+
+## Contact & Rights
+- **Author:** Heitor Soares Silva
+- **Email:** system.erudia@gmail.com
+- © 2026 Heitor Soares Silva. All rights reserved.
+
+## Static Local Files
+- `/node/<slug>.json`: Validated StolithManifestV6 contract.
+- `/llms-full.txt`: Extended architecture, access posture, and v6.0 invariant reference.
+- `/semantic-index.json`: Quantized int8 offline search index (lazy-loaded by CommandMatrix).
+
+## Immutable v6.0 Invariants
+### STOLITH-V6-001 - Exact Sovereign Hierarchy
+SOVEREIGN_SUITE executes strictly in rank order: 1. demiarch-native (Apex Flagship) -> 2. erudia-os (Bedrock) -> 3. agon-v2 (Bedrock) -> 4. kithord-v2 (Studio). On /, #01 DemiarchNative v33.0 commands full-width supremacy above the 3-column cascade.
+Enforcement: scripts/stolith_ascension_gauntlet.ts (Tier 2) + src/data/sovereignSuite.ts
+
+### STOLITH-V6-002 - Absolute Honesty - Zero Fabricated URLs, Digests, or Media
+All four repositories are private vaults. Zero fabricated GitHub links, fake release downloads, public git clone commands, or placeholder SHA-256 digests. Only verified live deployments https://erudia.vercel.app and https://kithord.vercel.app, physically present /releases/ binaries, and verified real /evidence/*.webp captures are linked.
+Enforcement: src/core/manifest.schema.ts + Gauntlet Tier 1 & Tier 2
+
+### STOLITH-V6-003 - Four Faithful Bespoke 3D Monuments
+Every project owns a unique parametric SDF monument mirroring its live architecture (Demiarch Palace & Dual Monoliths, Erudia Schwarzschild Core, AGON Sentinel Eye Citadel, Kithord Waveguide Guitar) with 4-step SDF AO, 16-step hard cast shadows, and #FF0000 cross-section laser cut matching across Tier-0 WebGPU, Tier-1 WebGL2, and Tier-2 Isometric SVG.
+Enforcement: lith_slicer.wgsl + webglFallback.ts + isometricSvg.ts + Gauntlet Tier 2
+
+### STOLITH-V6-004 - Real 2-Pass WebGPU Engine & Zero-Leak Interactive Control
+lithicWorker.ts runs in OffscreenCanvas Web Worker with 1.6s arrival sweep -> 0 FPS idle halt, optional [ORBIT: AUTO / LOCK] toggle, live ResizeObserver, real 2-pass GPUTexture -> sobel_ascii.wgsl, and full geometryId + doctrineCritical sync across WebGPU and WebGL2.
+Enforcement: src/engine/lithicWorker.ts + src/components/SpecimenViewport.astro
+
+### STOLITH-V6-005 - Strict 1-Bit Swiss-Brutalist Aesthetic
+Strictly 4 chromatic channels: #050505 Void, #FFFFFF Signal (100% / 78% / 46% / 16% luminance tiers), #FF0000 Critical/Cut Laser, and #FFB900 Vector (prohibited inside doctrineCritical nodes erudia-os and agon-v2). Zero rounded corners, shadows, or blur.
+Enforcement: src/styles/imperial.css + Gauntlet Tier 1
+
+### STOLITH-V6-006 - 100% Local-First, Zero-Server Purity
+Zero Cloudflare, zero Supabase SDK/SQL/env leaks, zero external font CDNs. Europe/Paris circadian clock (21:30–05:30 Citadel Blackout) evaluates locally via src/core/localClockBeacon.ts.
+Enforcement: Gauntlet Tier 1 + src/core/localClockBeacon.ts
+
+### STOLITH-V6-007 - 4-Route Consolidation & Instant Scannability
+Exact 4 routes: / (Apex Hierarchy Index + Live Monumental 3D Hero), /projects (3D Monument Chamber + Sortable Spec Matrix), /node/[slug] (+ .json, 65/35 Dossier + Sticky Access Rail + Click-to-Slice), and /vault (Access Matrix, Spec-Pack ZIP, Drop Verifier, Ledger, Doctrine & Air-Gap Export).
+Enforcement: src/pages/ topology + build verification
+
+### STOLITH-V6-008 - Honest Offline Proving Grounds
+DemiarchNative v33.0 (demiarch-fastnoise-wasm) and Kithord v14.0 (kithord-dsp-audioworklet) run strictly inside cross-origin isolated iframes (sandbox="allow-scripts", no allow-same-origin, CSP default-src 'none').
+Enforcement: src/components/ProvingGroundFrame.astro
+
+### STOLITH-V6-009 - Efficiency & Zero Inline Payload Bloat
+Core JS < 20 KB gzip, 3D Worker < 45 KB gzip, lazy-loaded DOM-safe CommandMatrix (zero innerHTML). Air-Gap HTML snapshot compiles dynamically on click without duplicated inline HTML payloads.
+Enforcement: Gauntlet Tier 3 + src/pages/vault.astro
+
+### STOLITH-V6-010 - Repo Hygiene & Anti-Slop Gauntlet
+AGENTS.md, CLAUDE.md, .gitignore, and .planning docs stay synchronized to v6.2. Every build passes npm run check && npm run build && npm test && npm run gauntlet with exit 0.
+Enforcement: scripts/stolith_ascension_gauntlet.ts + Vitest
+
+## Detailed Sovereign Node Manifests
+### RANK-01 DemiarchNative (`demiarch-native` / v33.0)
+- Category: `C++20 Spatial OS & Multi-API Visual Engine` | Stratum: `apex` | Doctrine Critical: `false`
+- Monument: `SOVEREIGN PALACE NAVE & DUAL MONOLITH DOCK` (geometryId=0)
+- Stack: C++20, Direct3D 11 / HLSL CS_5_0, Vulkan dma-buf / Metal, AVX2 / SSSE3 SIMD, FastNoise2, Rust (Demiarch_substrate), CMake + CTest, SDL3
+- Repository Access: PRIVATE REPOSITORY // CLEARANCE REQUIRED
+- Artifacts:
+  - No public staged binary attached.
+- Architecture Slices:
+  - [0] Rust Compositor FFI (Demiarch_substrate · safe_ffi! · ManuallyDrop) H=0.22
+  - [1] Multi-API Zero-Copy RHI (D3D11 CopyResource · Vulkan dma-buf · Metal) H=0.48
+  - [2] Spatial OS & Monolith Dock (17 WGC Topologies · CS_5_0 1-Bit Shader) H=0.74
+  - [3] AVX2 World & SHA-256 Ledger (SEA_LEVEL=38 · 20/20 CTest · 25/25 MP4s) H=0.96
+
+### RANK-02 Erudia OS (`erudia-os` / v2.0.0)
+- Category: `Unified Cognitive OS & AI Learning Layer` | Stratum: `bedrock` | Doctrine Critical: `true`
+- Monument: `SCHWARZSCHILD NEURAL CORE & GEODESIC LENS` (geometryId=1)
+- Stack: React 19, TypeScript Strict, TailwindCSS v4, rolldown-vite@7.2.5, Three.js / R3F, ReactFlow, Groq LLaMA 3.3 70B, Zod v4, pdfjs-dist
+- Repository Access: PRIVATE REPOSITORY // CLEARANCE REQUIRED
+- Live Deployment: https://erudia.vercel.app
+- Artifacts:
+  - `web`: Live Web Deployment (`erudia.vercel.app`, LIVE_DEPLOYMENT) - https://erudia.vercel.app | SHA-256: `live`
+- Architecture Slices:
+  - [0] Schwarzschild Ingress Core (NeuralCore.tsx · VOID → REVEAL → AUTH) H=0.24
+  - [1] Immutable Access Law (DESIGNATION · Seal: I ACCEPT THE ARCHITECTURE) H=0.5
+  - [2] Edge Oracle & Study Graph (oracle-analysis · path-split · 5 Study Modes) H=0.76
+  - [3] Typed i18n & NSO Substrate (EN · PT · FR · ES · DE (Record<TKey, string>)) H=0.96
+
+### RANK-03 AGON v2.0 (`agon-v2` / v2.0.0)
+- Category: `Chameleon Conditioning Node & 7 Rust Daemons` | Stratum: `bedrock` | Doctrine Critical: `true`
+- Monument: `PANOPTICON SENTINEL EYE & 7-DAEMON CITADEL` (geometryId=2)
+- Stack: React 19, TypeScript Strict, TailwindCSS v4, Zustand v5, TanStack Query v5, React Router v7, Tauri v2, Rust, SQLite
+- Repository Access: PRIVATE REPOSITORY // CLEARANCE REQUIRED
+- Artifacts:
+  - No public staged binary attached.
+- Architecture Slices:
+  - [0] Panopticon Sentinel Eye (sentinelEyeRenderer.ts · Chameleon PRD-5.0) H=0.24
+  - [1] 9 Cognitive Protocols (Alpha · Beta · Gamma · Delta · Epsilon · Zeta · Eta · Theta · Omega) H=0.5
+  - [2] Aegis, Ulysses & Watchdog (aegis.rs · ulysses.rs · watchdog.rs (+ Android)) H=0.74
+  - [3] Omni, Chronos & Forensics (omni.rs · chronos.rs · forensics.rs · event_coalescer.rs) H=0.96
+
+### RANK-04 Kithord v14.0 (`kithord-v2` / v14.0)
+- Category: `WebGPU/TSL 3D Guitar Studio & Dual WASM DSP` | Stratum: `studio` | Doctrine Critical: `false`
+- Monument: `WAVEGUIDE GUITAR, HELMHOLTZ CAVITY & CHROMAGRAM HALO` (geometryId=3)
+- Stack: Svelte 5 Runes, TypeScript, Vite 8, Three.js 0.187 WebGPU/TSL, onnxruntime-web (INT8), AudioWorklet, Rust / WASM (Fat LTO)
+- Repository Access: PRIVATE REPOSITORY // CLEARANCE REQUIRED
+- Live Deployment: https://kithord.vercel.app
+- Artifacts:
+  - `web`: Live Web Deployment (`kithord.vercel.app`, LIVE_DEPLOYMENT) - https://kithord.vercel.app | SHA-256: `live`
+- Architecture Slices:
+  - [0] WebGPU / TSL & Manifold IK (WebGPURenderer · Sobel ASCII · 24-Bone Hands) H=0.24
+  - [1] 48-Voice Karplus-Strong DSP (kithord_dsp.wasm (113 KB) · 15-Mode IRs) H=0.52
+  - [2] Neural AMT & Live Listener (kithord_amt.wasm (388 KB) · HTDemucs · ONNX INT8) H=0.78
+  - [3] 101-Song Catalog & Stage Mode (Svelte 5 Runes · MIDI I/O · Offline WAV/MP3) H=0.96

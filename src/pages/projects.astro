@@ -1,0 +1,322 @@
+---
+import MonolithLayout from '../layouts/MonolithLayout.astro';
+import SpecimenViewport from '../components/SpecimenViewport.astro';
+import { SOVEREIGN_SUITE } from '../data/sovereignSuite';
+import type { SpatialTreeNode } from '../engine/spatialAriaBridge';
+
+const defaultNode = SOVEREIGN_SUITE[0]!; // RANK-01: DemiarchNative Ziggurat
+
+const treeNodes: SpatialTreeNode[] = SOVEREIGN_SUITE.map((n) => ({
+  id: n.id,
+  label: `${n.nodeCode} // ${n.name}`,
+  stratum: `${n.stratum} · v${n.version}`,
+  href: `/node/${n.id}`,
+  children: n.spatial3d.slices.map((s) => ({
+    id: `${n.id}-s${s.index}`,
+    label: `0${s.index} // ${s.designation}`,
+    subsystem: s.subsystem,
+    height: s.normalizedHeight,
+    href: `/node/${n.id}${s.docAnchor}`,
+  })),
+}));
+
+const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
+  id: n.id,
+  title: `${n.nodeCode} // ${n.spatial3d.monumentTitle}`,
+  geometryId: n.spatial3d.geometryId,
+  renderMode:
+    n.spatial3d.defaultKernel === 'ascii' ? 2 : n.spatial3d.defaultKernel === 'sobel' ? 1 : 0,
+  doctrineCritical: n.doctrineCritical,
+  slices: n.spatial3d.slices,
+}));
+---
+
+<MonolithLayout
+  title="CHAMBER // 3D Monument Explorer & Spec Matrix - STOLITH v6.0"
+  description="Interactive 1-bit WebGPU 3D monument explorer and sortable specification matrix for all four sovereign systems."
+  activeRoute="projects"
+>
+  <div class="monolith-frame">
+    <!-- HEADER & VIEW SWITCHER -->
+    <section class="p-8 md:p-10 border-b border-[var(--color-line)] flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]">
+          CHAMBER // BESPOKE MONUMENT EXPLORER &amp; SPECIFICATION MATRIX
+        </div>
+        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">
+          3D Monuments &amp; Specs
+        </h1>
+        <p class="mt-3 max-w-xl text-sm text-[var(--color-signal-body)]">
+          Inspect all four bespoke SDF monuments in real-time 1-bit WebGPU with 4-step AO and
+          hard cast shadows. Switch between Bayer, Sobel contour, and 2-pass Bitmask ASCII shaders,
+          or compare systems in the sortable matrix.
+        </p>
+      </div>
+
+      <div class="flex border border-[var(--color-line-strong)] font-mono text-xs" role="tablist" aria-label="View mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-view-tab="chamber"
+          class="px-5 py-2.5 uppercase tracking-[0.12em] bg-signal text-void font-bold border-r border-[var(--color-line-strong)] cursor-pointer"
+        >
+          3D Chamber
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-view-tab="matrix"
+          class="px-5 py-2.5 uppercase tracking-[0.12em] text-[var(--color-signal-body)] hover:bg-signal hover:text-void cursor-pointer"
+        >
+          Spec Matrix
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: INTERACTIVE 3D MONUMENT CHAMBER -->
+    <section id="view-chamber" class="grid grid-cols-1 lg:grid-cols-[340px_1fr] border-b border-[var(--color-line)]">
+      <aside class="border-b lg:border-b-0 lg:border-r border-[var(--color-line)] bg-[var(--color-surface)]">
+        <div class="px-5 py-3 border-b border-[var(--color-line)] font-mono text-[10px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+          Select Monument ({SOVEREIGN_SUITE.length})
+        </div>
+        <div class="divide-y divide-[var(--color-line)]" id="specimen-selector">
+          {SOVEREIGN_SUITE.map((node) => {
+            const active = node.id === defaultNode.id;
+            return (
+              <button
+                type="button"
+                data-select-node={node.id}
+                class:list={[
+                  'w-full text-left px-5 py-4 cursor-pointer transition-colors block',
+                  active ? 'bg-signal text-void' : 'text-signal hover:bg-void',
+                ]}
+              >
+                <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.12em] uppercase">
+                  <span class={active ? 'opacity-80' : 'text-[var(--color-signal-dim)]'}>
+                    {node.nodeCode} · {node.stratum}
+                  </span>
+                  <span class="font-bold">v{node.version}</span>
+                </div>
+                <div class="mt-1.5 text-base font-bold">{node.name}</div>
+                <div class:list={['mt-1 text-xs', active ? 'opacity-80' : 'text-[var(--color-signal-dim)]']}>
+                  {node.categoryLabel}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <div class="p-5 border-t border-[var(--color-line)]">
+          <a href={`/node/${defaultNode.id}`} id="chamber-dossier-link" class="w-full stolith-btn">
+            Open Selected Dossier &rarr;
+          </a>
+        </div>
+      </aside>
+
+      <div class="p-6 md:p-8 flex flex-col justify-center">
+        <SpecimenViewport
+          title={`${defaultNode.nodeCode} // ${defaultNode.spatial3d.monumentTitle}`}
+          subtitle="Drag to orbit · Slide red laser to dissect · Modes: Bayer / Sobel / 2-Pass ASCII"
+          nodeId={defaultNode.id}
+          slices={defaultNode.spatial3d.slices}
+          geometryId={defaultNode.spatial3d.geometryId}
+          defaultKernel={defaultNode.spatial3d.defaultKernel}
+          doctrineCritical={defaultNode.doctrineCritical}
+          heightClass="h-[460px]"
+          syncUrl={true}
+          treeNodes={treeNodes}
+        />
+      </div>
+    </section>
+
+    <!-- VIEW 2: SORTABLE SPECIFICATION MATRIX -->
+    <section id="view-matrix" class="hidden border-b border-[var(--color-line)]">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-xs" id="spec-matrix-table">
+          <thead>
+            <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] text-left">
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
+                <button type="button" data-sort-col="code" class="uppercase hover:text-signal cursor-pointer">Rank &#x2195;</button>
+              </th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
+                <button type="button" data-sort-col="name" class="uppercase hover:text-signal cursor-pointer">System &#x2195;</button>
+              </th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
+                <button type="button" data-sort-col="category" class="uppercase hover:text-signal cursor-pointer">Category &#x2195;</button>
+              </th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
+                <button type="button" data-sort-col="version" class="uppercase hover:text-signal cursor-pointer">Version &#x2195;</button>
+              </th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Platforms</th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Evidence</th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Access</th>
+              <th class="px-5 py-3.5">Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SOVEREIGN_SUITE.map((node) => (
+              <tr
+                class="border-b border-[var(--color-line)] last:border-b-0 hover:bg-[var(--color-surface)]"
+                data-row-code={node.nodeCode}
+                data-row-name={node.name.toLowerCase()}
+                data-row-category={node.categoryLabel.toLowerCase()}
+                data-row-version={node.version}
+              >
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal font-bold">
+                  {node.nodeCode}
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)]">
+                  <a href={`/node/${node.id}`} class="text-sm font-bold text-signal hover:underline">
+                    {node.name}
+                  </a>
+                  <div class="mt-1 text-xs text-[var(--color-signal-dim)] max-w-md">{node.headline}</div>
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-body)]">
+                  {node.categoryLabel}
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal">
+                  v{node.version}
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-body)]">
+                  {node.platforms.join(' / ')}
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal">
+                  {node.evidence.length} shot{node.evidence.length === 1 ? '' : 's'}
+                </td>
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-dim)]">
+                  {node.liveDeploymentUrl ? 'LIVE WEB' : 'PRIVATE VAULT'}
+                </td>
+                <td class="px-5 py-4 whitespace-nowrap font-mono">
+                  <div class="flex items-center gap-3">
+                    <a href={`/node/${node.id}`} class="text-signal hover:underline">Dossier &rarr;</a>
+                    {node.liveDeploymentUrl && (
+                      <a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-[var(--color-signal-dim)] hover:text-signal">Live &nearr;</a>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <script type="application/json" id="chamber-nodes-json" set:html={JSON.stringify(nodeMetaPayload)} />
+  </div>
+
+  <script>
+    import { parseUrlState, serializeUrlState, type StolithView } from '../core/urlState';
+    import type { IsometricSliceInput } from '../engine/isometricSvg';
+    import type { MonumentGeometryId } from '../engine/webglFallback';
+
+    interface NodeMeta {
+      id: string;
+      title: string;
+      geometryId: MonumentGeometryId;
+      renderMode: 0 | 1 | 2;
+      doctrineCritical: boolean;
+      slices: IsometricSliceInput[];
+    }
+
+    const nodes = JSON.parse(document.getElementById('chamber-nodes-json')?.textContent ?? '[]') as NodeMeta[];
+    const chamberSec = document.getElementById('view-chamber');
+    const matrixSec = document.getElementById('view-matrix');
+    const tabBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-view-tab]'));
+    const selectorBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-select-node]'));
+    const dossierLink = document.getElementById('chamber-dossier-link') as HTMLAnchorElement | null;
+
+    function setView(view: StolithView, push = true): void {
+      const isChamber = view === 'chamber';
+      chamberSec?.classList.toggle('hidden', !isChamber);
+      matrixSec?.classList.toggle('hidden', isChamber);
+
+      tabBtns.forEach((b) => {
+        const active = b.dataset.viewTab === view;
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+        b.classList.toggle('bg-signal', active);
+        b.classList.toggle('text-void', active);
+        b.classList.toggle('font-bold', active);
+        b.classList.toggle('text-[var(--color-signal-body)]', !active);
+      });
+
+      if (push) {
+        const cur = parseUrlState(window.location.search);
+        const q = serializeUrlState({ ...cur, view });
+        window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
+      }
+    }
+
+    function selectNode(id: string, push = true): void {
+      const meta = nodes.find((n) => n.id === id);
+      if (!meta) return;
+
+      selectorBtns.forEach((b) => {
+        const active = b.dataset.selectNode === id;
+        b.classList.toggle('bg-signal', active);
+        b.classList.toggle('text-void', active);
+        b.classList.toggle('text-signal', !active);
+        b.classList.toggle('hover:bg-void', !active);
+      });
+
+      if (dossierLink) {
+        dossierLink.href = `/node/${meta.id}`;
+      }
+
+      window.dispatchEvent(
+        new CustomEvent('stolith:morph-specimen', {
+          detail: {
+            title: meta.title,
+            geometryId: meta.geometryId,
+            renderMode: meta.renderMode,
+            doctrineCritical: meta.doctrineCritical,
+            slices: meta.slices,
+          },
+        }),
+      );
+
+      if (push) {
+        const cur = parseUrlState(window.location.search);
+        const q = serializeUrlState({ ...cur, focus: id });
+        window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
+      }
+    }
+
+    tabBtns.forEach((b) => {
+      b.addEventListener('click', () => setView((b.dataset.viewTab as StolithView) || 'chamber'));
+    });
+    selectorBtns.forEach((b) => {
+      b.addEventListener('click', () => selectNode(b.dataset.selectNode ?? ''));
+    });
+
+    // Hydrate from URL state
+    const initial = parseUrlState(window.location.search);
+    setView(initial.view, false);
+    if (initial.focus) {
+      selectNode(initial.focus, false);
+    }
+
+    // Sortable matrix columns
+    const tbody = document.querySelector<HTMLTableSectionElement>('#spec-matrix-table tbody');
+    let sortKey = 'code';
+    let sortAsc = true;
+
+    document.querySelectorAll<HTMLButtonElement>('button[data-sort-col]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!tbody) return;
+        const key = btn.dataset.sortCol ?? 'code';
+        if (sortKey === key) sortAsc = !sortAsc;
+        else { sortKey = key; sortAsc = true; }
+
+        const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('tr'));
+        rows.sort((a, b) => {
+          const av = a.getAttribute(`data-row-${key}`) ?? '';
+          const bv = b.getAttribute(`data-row-${key}`) ?? '';
+          const cmp = av.localeCompare(bv, undefined, { numeric: true });
+          return sortAsc ? cmp : -cmp;
+        });
+        rows.forEach((r) => tbody.appendChild(r));
+      });
+    });
+  </script>
+</MonolithLayout>

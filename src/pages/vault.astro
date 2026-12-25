@@ -1,0 +1,414 @@
+---
+import MonolithLayout from '../layouts/MonolithLayout.astro';
+import ArtifactResolver from '../components/ArtifactResolver.astro';
+import { SOVEREIGN_SUITE } from '../data/sovereignSuite';
+import { STOLITH_INVARIANTS } from '../data/doctrine';
+import { loadLedgerSnapshot } from '../core/ledgerSnapshot';
+
+const ledger = await loadLedgerSnapshot();
+
+const osFilters = [
+  { id: 'all', label: 'All' },
+  { id: 'windows', label: 'Windows' },
+  { id: 'web', label: 'Web' },
+  { id: 'linux', label: 'Linux' },
+  { id: 'android', label: 'Android' },
+  { id: 'wasm', label: 'WASM' },
+];
+---
+
+<MonolithLayout
+  title="VAULT & LEDGER // STOLITH v6.0"
+  description="Honest private vault & live deployment access matrix, local Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, and dynamic Air-Gap export."
+  activeRoute="vault"
+>
+  <div class="monolith-frame">
+    <!-- HEADER -->
+    <section class="p-8 md:p-10 border-b border-[var(--color-line)] flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]">
+          VAULT // ACCESS MATRIX, LOCAL SPEC PACKS &amp; LEDGER
+        </div>
+        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">
+          Vault &amp; Proof Ledger
+        </h1>
+        <p class="mt-3 max-w-2xl text-sm text-[var(--color-signal-body)]">
+          Honest access registry for all four sovereign systems. Private repositories are clearly
+          marked without fabricated download links. Compose local Architecture Brief ZIP bundles in
+          browser memory, verify local SHA-256 digests, and audit the immutable ledger chain.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 font-mono text-[11px]">
+        <a href="#access" class="stolith-btn">Access Matrix</a>
+        <a href="#composer" class="stolith-btn">Spec Composer</a>
+        <a href="#ledger" class="stolith-btn">Ledger</a>
+        <a href="#doctrine" class="stolith-btn">Doctrine</a>
+      </div>
+    </section>
+
+    <!-- ACCESS & LOCAL RELEASES MATRIX -->
+    <section id="access" class="border-b border-[var(--color-line)]">
+      <div class="px-6 md:px-10 py-4 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-4">
+        <div class="font-mono text-xs font-bold tracking-[0.16em] uppercase text-signal">
+          SOVEREIGN ACCESS MATRIX ({SOVEREIGN_SUITE.length} SYSTEMS)
+        </div>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter systems by platform">
+          {osFilters.map((f, idx) => (
+            <button
+              type="button"
+              data-os-filter={f.id}
+              class:list={[
+                'px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] border cursor-pointer transition-colors',
+                idx === 0
+                  ? 'bg-signal text-void border-signal font-bold'
+                  : 'border-[var(--color-line)] text-[var(--color-signal-body)] hover:border-signal hover:text-signal',
+              ]}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] text-left">
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">Pick</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">Rank</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">System</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">Platforms</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">Access Posture</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]">Local SHA-256</th>
+              <th class="px-5 py-3">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SOVEREIGN_SUITE.map((node) => {
+              const platformTokens = node.platforms.map((p) => p.toLowerCase()).join(',');
+              const firstStaged = node.artifacts.find((a) => a.kind === 'LOCAL_STAGED_BINARY');
+              return (
+                <tr
+                  data-download-row
+                  data-platforms={platformTokens}
+                  class="border-b border-[var(--color-line)] last:border-b-0 hover:bg-[var(--color-surface)]"
+                >
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] text-center">
+                    <input
+                      type="checkbox"
+                      value={node.id}
+                      data-stack-node
+                      class="cursor-pointer"
+                      style="accent-color:#FFFFFF"
+                      aria-label={`Include ${node.name} in local spec pack`}
+                    />
+                  </td>
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono font-bold whitespace-nowrap">
+                    {node.nodeCode}
+                  </td>
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] whitespace-nowrap">
+                    <a href={`/node/${node.id}`} class="font-bold text-signal hover:underline">
+                      {node.name}
+                    </a>
+                    <span class="ml-1.5 font-mono text-[10px] text-[var(--color-signal-dim)]">v{node.version}</span>
+                  </td>
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono uppercase whitespace-nowrap text-[var(--color-signal-body)]">
+                    {node.platforms.join(' / ')}
+                  </td>
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] uppercase tracking-[0.08em]">
+                    {node.liveDeploymentUrl ? (
+                      <span class="px-2 py-0.5 bg-signal text-void font-bold">LIVE_PUBLIC</span>
+                    ) : firstStaged ? (
+                      <span class="px-2 py-0.5 border border-signal text-signal font-bold">LOCAL_STAGED</span>
+                    ) : (
+                      <span class="text-[var(--color-signal-dim)]">PRIVATE REPOSITORY // CLEARANCE REQUIRED</span>
+                    )}
+                  </td>
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] text-[var(--color-signal-dim)]">
+                    {firstStaged?.verifiedSha256 ?? (node.liveDeploymentUrl ? 'Live web app' : 'Private vault')}
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    {node.liveDeploymentUrl ? (
+                      <a
+                        href={node.liveDeploymentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="stolith-btn-primary"
+                      >
+                        Open Live &nearr;
+                      </a>
+                    ) : firstStaged ? (
+                      <a href={firstStaged.href} class="stolith-btn">
+                        Download &darr;
+                      </a>
+                    ) : (
+                      <a href={`/node/${node.id}`} class="stolith-btn">
+                        Dossier &rarr;
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DYNAMIC ?nodes= SPEC-PACK COMPOSER (ZERO-SERVER BRIEF & STORED-ZIP) -->
+    <section id="composer" class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] border-b border-[var(--color-line)]">
+      <div class="p-8 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--color-line)]">
+        <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+          ZERO-SERVER SPEC-PACK COMPOSER (?nodes=a,b)
+        </div>
+        <h2 class="mt-2 text-2xl font-bold text-signal">Architecture Brief &amp; Manifest ZIP</h2>
+        <p class="mt-2 text-sm text-[var(--color-signal-body)]">
+          Select systems above (or toggle presets below) to generate an honest
+          <code>ARCHITECTURE_BRIEF.md</code> and a client-side Stored-ZIP bundle containing
+          validated JSON manifests and <code>SHA256SUMS.txt</code>.
+        </p>
+
+        <div class="mt-5 flex flex-wrap gap-2">
+          <button type="button" data-preset-nodes="demiarch-native,kithord-v2" class="stolith-btn">Engines &amp; DSP (2)</button>
+          <button type="button" data-preset-nodes="erudia-os,agon-v2" class="stolith-btn">Bedrock (2)</button>
+          <button type="button" data-preset-nodes="demiarch-native,erudia-os,agon-v2,kithord-v2" class="stolith-btn">All 4 Systems</button>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <button type="button" id="composer-copy-brief" class="stolith-btn-primary">Copy Brief (.md)</button>
+          <button type="button" id="composer-download-zip" class="stolith-btn">Download Local ZIP &darr;</button>
+          <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" id="composer-status">0 systems selected</span>
+        </div>
+
+        <pre class="mt-5 p-4 border border-[var(--color-line)] bg-[var(--color-surface)] overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)] max-h-[260px]"><code id="composer-brief-preview">Select at least one system above to generate ARCHITECTURE_BRIEF.md</code></pre>
+      </div>
+
+      <div class="p-8 md:p-10 flex flex-col justify-between gap-6">
+        <ArtifactResolver label="ZERO-UPLOAD SHA-256 DROP VERIFIER" />
+
+        <div class="border border-[var(--color-line)] p-5 bg-[var(--color-surface)]">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-signal">
+            Air-Gap Single-File Export
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">
+            Compiles a self-contained HTML snapshot on click containing all 4 sovereign manifests,
+            the 10 immutable v6.0 invariants, and the verified ledger chain with zero duplicated
+            inline payload bloat.
+          </p>
+          <button type="button" id="export-airgap-btn" class="mt-4 stolith-btn">
+            Generate &amp; Download Air-Gap HTML &darr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROOF-OF-WORK SHA-256 LEDGER -->
+    <section id="ledger" class="p-8 md:p-10 border-b border-[var(--color-line)]">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+            .ledger/events.jsonl · CLIENT-SIDE WEB CRYPTO AUDIT
+          </div>
+          <h2 class="mt-1 text-2xl font-bold text-signal">Proof-of-Work SHA-256 Ledger</h2>
+        </div>
+        <span
+          id="client-ledger-status"
+          class:list={[
+            'px-3 py-1 border font-mono text-[11px] font-bold uppercase',
+            ledger.report.verified ? 'border-signal text-signal' : 'border-critical text-critical',
+          ]}
+        >
+          {ledger.report.verified ? `BUILD VERIFIED · ${ledger.blockCount} BLOCK(S)` : 'CHAIN FRACTURED'}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto border border-[var(--color-line)]">
+        <table class="w-full border-collapse font-mono text-[11px]">
+          <thead>
+            <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)] text-left">
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Idx</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Timestamp</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Event</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Node</th>
+              <th class="px-4 py-2.5">SHA-256 Hash</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ledger.blocks.map((b) => (
+              <tr class="border-b border-[var(--color-line)] last:border-b-0">
+                <td class="px-4 py-2.5 border-r border-[var(--color-line)]">#{b.index}</td>
+                <td class="px-4 py-2.5 border-r border-[var(--color-line)] whitespace-nowrap text-[var(--color-signal-dim)]">{b.timestamp}</td>
+                <td class="px-4 py-2.5 border-r border-[var(--color-line)] font-bold">{b.eventType}</td>
+                <td class="px-4 py-2.5 border-r border-[var(--color-line)]">{b.nodeId}</td>
+                <td class="px-4 py-2.5 break-all text-[var(--color-signal-body)]">{b.hash}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 1-BIT DOCTRINE INVARIANTS -->
+    <section id="doctrine" class="p-8 md:p-10">
+      <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+        STOLITH v6.0 CONSTITUTION
+      </div>
+      <h2 class="mt-1 text-2xl font-bold text-signal mb-6">
+        Ten Immutable Invariants
+      </h2>
+      <div class="border-t border-l border-[var(--color-line)] grid grid-cols-1 md:grid-cols-2">
+        {STOLITH_INVARIANTS.map((inv) => (
+          <article id={inv.code.toLowerCase()} class="p-6 border-r border-b border-[var(--color-line)]">
+            <div class="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-signal">
+              {inv.code} - {inv.title}
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">{inv.summary}</p>
+            <div class="mt-3 font-mono text-[10px] text-[var(--color-signal-dim)]">
+              Enforcement: {inv.enforcement}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <script type="application/json" id="composer-nodes-data" set:html={JSON.stringify(SOVEREIGN_SUITE)} />
+    <script type="application/json" id="ledger-blocks-data" set:html={JSON.stringify(ledger.blocks)} />
+    <script type="application/json" id="invariants-data" set:html={JSON.stringify(STOLITH_INVARIANTS)} />
+  </div>
+
+  <script>
+    import { verifyStolithLedgerChain, type LedgerBlock } from '../core/ledgerVerifier';
+    import type { StolithManifestV6 } from '../core/manifest.schema';
+    import type { DoctrineInvariant } from '../data/doctrine';
+
+    let composerMod: typeof import('../core/stackComposer') | null = null;
+    const loadComposer = async (): Promise<typeof import('../core/stackComposer')> =>
+      (composerMod ??= await import('../core/stackComposer'));
+
+    // OS Filter
+    const osBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-os-filter]'));
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-download-row]'));
+    osBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.osFilter ?? 'all';
+        osBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('bg-signal', active);
+          b.classList.toggle('text-void', active);
+          b.classList.toggle('border-signal', active);
+          b.classList.toggle('font-bold', active);
+        });
+        rows.forEach((r) => {
+          const plats = (r.dataset.platforms ?? '').split(',');
+          const match = target === 'all' || plats.includes(target);
+          r.classList.toggle('hidden', !match);
+        });
+      });
+    });
+
+    // Stack Composer (?nodes=a,b) - lazy-loads stackComposer.ts on interaction
+    const allNodes = JSON.parse(document.getElementById('composer-nodes-data')?.textContent ?? '[]') as StolithManifestV6[];
+    const blocks = JSON.parse(document.getElementById('ledger-blocks-data')?.textContent ?? '[]') as LedgerBlock[];
+    const invariants = JSON.parse(document.getElementById('invariants-data')?.textContent ?? '[]') as DoctrineInvariant[];
+
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-stack-node]'));
+    const preview = document.getElementById('composer-brief-preview');
+    const status = document.getElementById('composer-status');
+    const copyBtn = document.getElementById('composer-copy-brief');
+    const zipBtn = document.getElementById('composer-download-zip');
+
+    function getSelectedIds(): string[] {
+      return Array.from(new Set(boxes.filter((b) => b.checked).map((b) => b.value)));
+    }
+
+    async function applySelection(ids: string[], updateUrl = true): Promise<void> {
+      const idSet = new Set(ids);
+      boxes.forEach((b) => { b.checked = idSet.has(b.value); });
+      const selectedNodes = allNodes.filter((n) => idSet.has(n.id));
+      if (status) {
+        status.textContent = `${selectedNodes.length} system${selectedNodes.length === 1 ? '' : 's'} selected`;
+      }
+      if (preview) {
+        if (selectedNodes.length > 0) {
+          const { buildArchitectureBrief } = await loadComposer();
+          preview.textContent = buildArchitectureBrief(selectedNodes);
+        } else {
+          preview.textContent = 'Select at least one system above to generate ARCHITECTURE_BRIEF.md';
+        }
+      }
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        if (selectedNodes.length > 0) url.searchParams.set('nodes', selectedNodes.map((n) => n.id).join(','));
+        else url.searchParams.delete('nodes');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    }
+
+    boxes.forEach((b) => b.addEventListener('change', () => { void applySelection(getSelectedIds()); }));
+    document.querySelectorAll<HTMLButtonElement>('button[data-preset-nodes]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ids = (btn.dataset.presetNodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+        void applySelection(ids);
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const paramNodes = (params.get('nodes') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const initialIds = paramNodes.length > 0 ? paramNodes : ['demiarch-native', 'erudia-os'];
+    boxes.forEach((b) => { b.checked = initialIds.includes(b.value); });
+    if (status) {
+      const count = allNodes.filter((n) => initialIds.includes(n.id)).length;
+      status.textContent = `${count} system${count === 1 ? '' : 's'} selected`;
+    }
+    if (paramNodes.length > 0) {
+      void applySelection(paramNodes, false);
+    }
+
+    copyBtn?.addEventListener('click', async () => {
+      const selected = allNodes.filter((n) => getSelectedIds().includes(n.id));
+      if (selected.length === 0) return;
+      const { buildArchitectureBrief } = await loadComposer();
+      await navigator.clipboard.writeText(buildArchitectureBrief(selected));
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy Brief (.md)'; }, 1400);
+    });
+
+    zipBtn?.addEventListener('click', async () => {
+      const selected = allNodes.filter((n) => getSelectedIds().includes(n.id));
+      if (selected.length === 0) return;
+      const { composeLocalStackZip } = await loadComposer();
+      const blob = await composeLocalStackZip(selected);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `stolith-v6-pack-${selected.length}systems.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // Dynamic On-Click Air-Gap Snapshot Export (lazy-loads airGapExporter.ts only on click)
+    const airGapBtn = document.getElementById('export-airgap-btn');
+    airGapBtn?.addEventListener('click', async () => {
+      const { buildAirGapSnapshotHtml } = await import('../core/airGapExporter');
+      const html = buildAirGapSnapshotHtml(allNodes, blocks, invariants);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stolith-v6-airgap-snapshot.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // Client-side Web Crypto Ledger Verification on Load
+    const ledgerStatus = document.getElementById('client-ledger-status');
+    void verifyStolithLedgerChain(blocks).then((report) => {
+      if (!ledgerStatus) return;
+      if (report.verified) {
+        ledgerStatus.textContent = `CLIENT SHA-256 OK · ${report.totalBlocks} BLOCK(S)`;
+      } else {
+        ledgerStatus.classList.remove('border-signal', 'text-signal');
+        ledgerStatus.classList.add('border-critical', 'text-critical');
+        ledgerStatus.textContent = `FRACTURE @ #${report.fractureAtBlock}`;
+      }
+    });
+  </script>
+</MonolithLayout>

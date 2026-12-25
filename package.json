@@ -1,0 +1,34 @@
+{
+  "name": "stolith",
+  "type": "module",
+  "version": "6.0.0",
+  "private": true,
+  "description": "STOLITH v6.0 - Local-First 1-Bit WebGPU Bespoke Monument Registry & Sovereign Systems Architecture",
+  "scripts": {
+    "dev": "astro dev",
+    "index:build": "tsx scripts/generate_llms_txt.ts",
+    "prebuild": "tsx scripts/generate_llms_txt.ts",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && tsc --noEmit",
+    "gauntlet": "tsx scripts/stolith_ascension_gauntlet.ts",
+    "evidence:sync": "tsx scripts/sync_project_evidence.ts",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^22.14.0",
+    "@webgpu/types": "^0.1.57",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
+}

@@ -1,0 +1,662 @@
+---
+import { renderIsometricMonolithSvg, type IsometricSliceInput } from '../engine/isometricSvg';
+import { flattenSpatialTree, type SpatialTreeNode } from '../engine/spatialAriaBridge';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  nodeId?: string;
+  slices: readonly IsometricSliceInput[];
+  geometryId?: 0 | 1 | 2 | 3;
+  defaultKernel?: 'bayer' | 'sobel' | 'ascii';
+  doctrineCritical?: boolean;
+  heightClass?: string;
+  syncUrl?: boolean;
+  treeNodes?: readonly SpatialTreeNode[];
+  variant?: 'chamber' | 'exhibition';
+  initialZoom?: number;
+  initialOffsetX?: number;
+  initialOffsetY?: number;
+  initialAutoOrbit?: boolean;
+}
+
+const {
+  title,
+  subtitle = 'Drag to orbit · Slide red laser to inspect internal architecture',
+  nodeId = 'stolith-monolith',
+  slices,
+  geometryId = 0,
+  defaultKernel = 'bayer',
+  doctrineCritical = false,
+  heightClass = 'h-[360px]',
+  syncUrl = false,
+  treeNodes,
+  variant = 'chamber',
+  initialZoom = 3.65,
+  initialOffsetX = 0,
+  initialOffsetY = 0,
+  initialAutoOrbit = variant === 'exhibition',
+} = Astro.props;
+
+const kernelMap = { bayer: 0, sobel: 1, ascii: 2 } as const;
+const initialMode = kernelMap[defaultKernel];
+const isExhibition = variant === 'exhibition';
+
+const fallbackSvg = renderIsometricMonolithSvg({
+  title,
+  geometryId,
+  sliceY: 1.0,
+  slices,
+  width: isExhibition ? 1280 : 640,
+  height: isExhibition ? 720 : 360,
+  offsetX: isExhibition ? initialOffsetX : 0,
+  compactAnnotations: isExhibition,
+});
+
+const effectiveTree: SpatialTreeNode[] = treeNodes
+  ? [...treeNodes]
+  : [
+      {
+        id: nodeId,
+        label: title,
+        stratum: doctrineCritical ? 'BEDROCK' : 'SPECIMEN',
+        href: `/node/${nodeId}`,
+        children: slices.map((s) => ({
+          id: `${nodeId}-slice-${s.index}`,
+          label: `0${s.index} // ${s.designation}`,
+          subsystem: s.docAnchor ?? `#slice-${s.index}`,
+          height: s.normalizedHeight,
+          href: `/node/${nodeId}${s.docAnchor ?? ''}`,
+        })),
+      },
+    ];
+
+const treeRows = flattenSpatialTree(effectiveTree);
+---
+
+{isExhibition ? (
+  <div
+    class="contents"
+    data-specimen-viewport
+    data-variant="exhibition"
+    data-node-id={nodeId}
+    data-geometry-id={geometryId}
+    data-initial-mode={initialMode}
+    data-initial-zoom={initialZoom}
+    data-initial-offset-x={initialOffsetX}
+    data-initial-offset-y={initialOffsetY}
+    data-initial-auto-orbit={initialAutoOrbit ? 'true' : 'false'}
+    data-sync-url="false"
+    data-doctrine-critical={doctrineCritical ? 'true' : 'false'}
+  >
+    <!-- Full-Bleed Fixed Spatial Backdrop (igloo.inc inspired, 1-Bit WebGPU/WebGL2/SVG) -->
+    <div class="fixed inset-0 z-0 bg-void overflow-hidden pointer-events-auto" data-stage>
+      <canvas class="hidden w-full h-full block cursor-grab active:cursor-grabbing" data-gpu-canvas></canvas>
+      <div class="w-full h-full flex items-center justify-center opacity-70" data-svg-fallback set:html={fallbackSvg} />
+    </div>
+
+    <!-- Minimal Floating Bottom-Right Shader & Telemetry HUD -->
+    <div class="fixed bottom-4 right-4 z-30 hidden sm:flex items-center gap-0 border border-[var(--color-line-strong)] bg-void font-mono text-[10px] tracking-[0.12em] uppercase">
+      <span class="px-2.5 py-1.5 border-r border-[var(--color-line)] text-[var(--color-signal-dim)] max-w-[200px] truncate" data-specimen-title>{title}</span>
+      <span data-render-tier class="px-2 py-1.5 border-r border-[var(--color-line)] text-signal">TIER-2:SVG</span>
+      <span data-fps-status class="px-2 py-1.5 border-r border-[var(--color-line)] text-[var(--color-signal-dim)] w-[74px] text-center">0 FPS</span>
+      <button
+        type="button"
+        data-orbit-toggle
+        aria-pressed={initialAutoOrbit ? 'true' : 'false'}
+        class:list={[
+          'px-2.5 py-1.5 border-r border-[var(--color-line)] cursor-pointer transition-colors',
+          initialAutoOrbit ? 'bg-signal text-void font-bold' : 'text-[var(--color-signal-body)] hover:bg-signal hover:text-void',
+        ]}
+      >
+        {initialAutoOrbit ? 'ORBIT:AUTO' : 'ORBIT:LOCK'}
+      </button>
+      {(['bayer', 'sobel', 'ascii'] as const).map((k, idx) => (
+        <button
+          type="button"
+          data-kernel={idx}
+          class:list={[
+            'px-2.5 py-1.5 border-r last:border-r-0 border-[var(--color-line)] cursor-pointer transition-colors',
+            idx === initialMode ? 'bg-signal text-void font-bold' : 'text-[var(--color-signal-body)] hover:bg-signal hover:text-void',
+          ]}
+        >
+          {k}
+        </button>
+      ))}
+    </div>
+
+    <script type="application/json" data-slices-json set:html={JSON.stringify({ title, slices, geometryId, doctrineCritical })} />
+  </div>
+) : (
+  <div
+    class="border border-[var(--color-line)] bg-void text-signal"
+    data-specimen-viewport
+    data-variant="chamber"
+    data-node-id={nodeId}
+    data-geometry-id={geometryId}
+    data-initial-mode={initialMode}
+    data-initial-zoom={initialZoom}
+    data-initial-offset-x={initialOffsetX}
+    data-initial-offset-y={initialOffsetY}
+    data-initial-auto-orbit={initialAutoOrbit ? 'true' : 'false'}
+    data-sync-url={syncUrl ? 'true' : 'false'}
+    data-doctrine-critical={doctrineCritical ? 'true' : 'false'}
+  >
+    <div class="px-4 py-2.5 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.12em] uppercase">
+      <span class="font-bold text-signal truncate" data-specimen-title>{title}</span>
+      <span class="flex items-center gap-2.5 text-[var(--color-signal-dim)]">
+        <button
+          type="button"
+          data-orbit-toggle
+          aria-pressed={initialAutoOrbit ? 'true' : 'false'}
+          class="px-2 py-0.5 border border-[var(--color-line)] text-[10px] text-[var(--color-signal-body)] hover:border-signal hover:text-signal cursor-pointer"
+        >
+          {initialAutoOrbit ? 'ORBIT:AUTO' : 'ORBIT:LOCK'}
+        </button>
+        <span data-render-tier class="px-1.5 py-0.5 border border-[var(--color-line-strong)] text-signal">TIER-2:SVG</span>
+        <span data-fps-status>0 FPS HALT</span>
+      </span>
+    </div>
+
+    <div class:list={['relative w-full bg-void overflow-hidden border-b border-[var(--color-line)]', heightClass]} data-stage>
+      <canvas class="hidden w-full h-full block cursor-grab active:cursor-grabbing" data-gpu-canvas></canvas>
+      <div class="w-full h-full" data-svg-fallback set:html={fallbackSvg} />
+      <div class="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]">
+        {subtitle}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-[1.2fr_auto] gap-0 border-b border-[var(--color-line)] font-mono text-xs">
+      <div class="px-4 py-3 border-b md:border-b-0 md:border-r border-[var(--color-line)] flex items-center gap-3">
+        <label class="text-[11px] uppercase tracking-[0.12em] font-bold text-critical whitespace-nowrap">
+          SLICE LASER
+        </label>
+        <input
+          type="range"
+          min="0.05"
+          max="1"
+          step="0.01"
+          value="1"
+          data-slice-slider
+          class="w-full cursor-pointer"
+          style="accent-color:#FF0000"
+          aria-label="Cross-section laser slice height"
+        />
+        <span class="text-[11px] w-10 text-right font-bold" data-slice-value>1.00</span>
+      </div>
+
+      <div class="flex items-stretch">
+        {(['bayer', 'sobel', 'ascii'] as const).map((k, idx) => (
+          <button
+            type="button"
+            data-kernel={idx}
+            class:list={[
+              'px-4 py-2.5 text-[11px] uppercase tracking-[0.12em] border-r last:border-r-0 border-[var(--color-line)] cursor-pointer transition-colors',
+              idx === initialMode ? 'bg-signal text-void font-bold' : 'text-[var(--color-signal-body)] hover:bg-signal hover:text-void',
+            ]}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <details class="bg-void text-signal">
+      <summary class="px-4 py-2 font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] cursor-pointer hover:text-signal">
+        ACCESSIBLE SPATIAL TREE ({treeRows.length} ELEMENTS)
+      </summary>
+      <div role="treegrid" aria-label={`${title} spatial structure`} class="border-t border-[var(--color-line)] font-mono text-xs" data-aria-treegrid>
+        {treeRows.map((row, idx) => (
+          <div
+            role="row"
+            aria-level={row.level}
+            tabindex={idx === 0 ? '0' : '-1'}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            class:list={[
+              'grid grid-cols-[1fr_auto] gap-4 px-4 py-2 border-b border-[var(--color-line)] last:border-b-0 focus:bg-signal focus:text-void focus:outline-none',
+              row.level === 2 ? 'pl-8 text-[var(--color-signal-body)]' : 'font-bold text-signal',
+            ]}
+          >
+            <span role="gridcell"><a href={row.href} class="hover:underline">{row.label}</a></span>
+            <span role="gridcell" class="text-[11px] text-[var(--color-signal-dim)] whitespace-nowrap">{row.meta}</span>
+          </div>
+        ))}
+      </div>
+    </details>
+
+    <script type="application/json" data-slices-json set:html={JSON.stringify({ title, slices, geometryId, doctrineCritical })} />
+  </div>
+)}
+
+<script>
+  import type { IsometricSliceInput } from '../engine/isometricSvg';
+  import { mountSpatialTreeGrid } from '../engine/spatialAriaBridge';
+  import type { MonumentGeometryId, WebGLFallbackController } from '../engine/webglFallback';
+  import type { Canvas3DController } from '../engine/canvas3dFallback';
+  import { lithicAudio } from '../core/lithicAudio';
+  import { parseUrlState, serializeUrlState } from '../core/urlState';
+  import type { WorkerOutboundMsg } from '../engine/lithicWorker';
+
+  const KERNEL_NAMES = ['bayer', 'sobel', 'ascii'] as const;
+
+  document.querySelectorAll<HTMLElement>('[data-specimen-viewport]').forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('[data-stage]');
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-gpu-canvas]');
+    const svgBox = root.querySelector<HTMLElement>('[data-svg-fallback]');
+    const titleEl = root.querySelector<HTMLElement>('[data-specimen-title]');
+    const tierBadge = root.querySelector<HTMLElement>('[data-render-tier]');
+    const fpsBadge = root.querySelector<HTMLElement>('[data-fps-status]');
+    const orbitBtn = root.querySelector<HTMLButtonElement>('[data-orbit-toggle]');
+    const sliceSlider = root.querySelector<HTMLInputElement>('[data-slice-slider]');
+    const sliceValue = root.querySelector<HTMLElement>('[data-slice-value]');
+    const treeRoot = root.querySelector<HTMLElement>('[data-aria-treegrid]');
+    const metaEl = root.querySelector<HTMLScriptElement>('[data-slices-json]');
+    const syncUrl = root.dataset.syncUrl === 'true';
+    const isExhibition = root.dataset.variant === 'exhibition';
+    const stageMode: 0 | 1 = isExhibition ? 1 : 0;
+
+    let meta = JSON.parse(
+      metaEl?.textContent ?? '{"title":"STOLITH","slices":[],"geometryId":0,"doctrineCritical":false}',
+    ) as {
+      title: string;
+      slices: IsometricSliceInput[];
+      geometryId: MonumentGeometryId;
+      doctrineCritical: boolean;
+    };
+
+    if (treeRoot) mountSpatialTreeGrid(treeRoot);
+
+    const urlInit = syncUrl ? parseUrlState(window.location.search) : null;
+    let yaw = 0.56;
+    let pitch = 0.24;
+    let sliceY = urlInit ? urlInit.slice : 1.0;
+    let zoom = Number(root.dataset.initialZoom ?? '3.65');
+    let offsetX = Number(root.dataset.initialOffsetX ?? '0');
+    let offsetY = Number(root.dataset.initialOffsetY ?? '0');
+    let geometryId: MonumentGeometryId = (Number(root.dataset.geometryId) || 0) as MonumentGeometryId;
+    let autoOrbit = root.dataset.initialAutoOrbit === 'true';
+    let renderMode: 0 | 1 | 2 = urlInit
+      ? (KERNEL_NAMES.indexOf(urlInit.shader) as 0 | 1 | 2)
+      : ((Number(root.dataset.initialMode) || 0) as 0 | 1 | 2);
+
+    if (sliceSlider) sliceSlider.value = String(sliceY);
+    if (sliceValue) sliceValue.textContent = sliceY.toFixed(2);
+
+    let worker: Worker | null = null;
+    let glCtrl: WebGLFallbackController | null = null;
+    let c2dCtrl: Canvas3DController | null = null;
+    let activeCanvas: HTMLCanvasElement | null = canvas;
+    const pauseLocks = new Set<string>();
+    const ac = new AbortController();
+
+    const applyPauseState = (): void => {
+      const isPaused = pauseLocks.size > 0;
+      if (worker) worker.postMessage({ type: 'SET_PAUSED', paused: isPaused });
+      glCtrl?.setPaused(isPaused);
+      c2dCtrl?.setPaused(isPaused);
+    };
+
+    const syncDoctrineFlag = (critical: boolean): void => {
+      meta.doctrineCritical = critical;
+      root.dataset.doctrineCritical = critical ? 'true' : 'false';
+    };
+
+    const updateTelemetry = (fps: number, idle: boolean): void => {
+      if (fpsBadge) fpsBadge.textContent = idle ? '0 FPS HALT' : `${fps} FPS`;
+    };
+
+    const createFreshCanvas = (): HTMLCanvasElement | null => {
+      if (!stage) return null;
+      const next = document.createElement('canvas');
+      next.className = 'w-full h-full block cursor-grab active:cursor-grabbing';
+      if (isExhibition) next.style.touchAction = 'pan-y';
+      next.dataset.gpuCanvas = '';
+      if (activeCanvas && activeCanvas.parentElement === stage) activeCanvas.replaceWith(next);
+      else stage.prepend(next);
+      bindPointer(next);
+      activeCanvas = next;
+      return next;
+    };
+
+    const showStaticSvg = (label?: string): void => {
+      activeCanvas?.classList.add('hidden');
+      svgBox?.classList.remove('hidden');
+      if (label && tierBadge) tierBadge.textContent = label;
+    };
+
+    const pushState = (): void => {
+      if (worker) {
+        worker.postMessage({
+          type: 'SET_STATE',
+          targetYaw: yaw,
+          targetPitch: pitch,
+          targetSliceY: sliceY,
+          renderMode,
+          geometryId,
+          sliceCount: meta.slices.length,
+          autoOrbit,
+          zoom,
+          offsetX,
+          offsetY,
+          stageMode,
+        });
+      } else if (glCtrl) {
+        glCtrl.setState({ yaw, pitch, sliceY, renderMode, geometryId, autoOrbit, zoom, offsetX, offsetY, stageMode });
+      } else if (c2dCtrl) {
+        c2dCtrl.setState({ yaw, pitch, sliceY, renderMode, geometryId, autoOrbit, zoom, offsetX, offsetY, stageMode });
+      }
+      if (syncUrl) {
+        const cur = parseUrlState(window.location.search);
+        const nextQuery = serializeUrlState({ ...cur, slice: sliceY, shader: KERNEL_NAMES[renderMode] });
+        window.history.replaceState(null, '', `${window.location.pathname}?${nextQuery}`);
+      }
+    };
+
+    const kernelBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('button[data-kernel]'));
+    const syncKernelButtons = (): void => {
+      kernelBtns.forEach((b, idx) => {
+        const active = idx === renderMode;
+        b.classList.toggle('bg-signal', active);
+        b.classList.toggle('text-void', active);
+        b.classList.toggle('font-bold', active);
+      });
+    };
+    syncKernelButtons();
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+    if (prefersReduced) {
+      autoOrbit = false;
+      if (orbitBtn) {
+        orbitBtn.textContent = 'ORBIT:LOCK';
+        orbitBtn.setAttribute('aria-pressed', 'false');
+        orbitBtn.classList.remove('bg-signal', 'text-void', 'font-bold');
+      }
+    }
+
+    let dragging = false;
+    let activePointerId: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    const bindPointer = (el: HTMLCanvasElement | null): void => {
+      if (!el) return;
+      if (isExhibition) el.style.touchAction = 'pan-y';
+      el.addEventListener(
+        'pointerdown',
+        (ev) => {
+          if (ev.pointerType === 'touch' && isExhibition) return; // Reserve vertical touch for smooth page scroll
+          dragging = true;
+          activePointerId = ev.pointerId;
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+          el.setPointerCapture?.(ev.pointerId);
+          document.body.classList.add('select-none');
+        },
+        { signal: ac.signal },
+      );
+      el.addEventListener(
+        'pointermove',
+        (ev) => {
+          if (!dragging || ev.pointerId !== activePointerId) return;
+          yaw += (ev.clientX - lastX) * 0.01;
+          pitch = Math.max(-1.1, Math.min(1.1, pitch + (ev.clientY - lastY) * 0.01));
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+          pushState();
+        },
+        { signal: ac.signal },
+      );
+      const endDrag = (ev: PointerEvent): void => {
+        if (ev.pointerId !== activePointerId) return;
+        dragging = false;
+        activePointerId = null;
+        document.body.classList.remove('select-none');
+      };
+      el.addEventListener('pointerup', endDrag, { signal: ac.signal });
+      el.addEventListener('pointercancel', endDrag, { signal: ac.signal });
+    };
+
+    // DYNAMIC LAZY IMPORT: Tier-2 Canvas2D code is NEVER fetched on WebGPU / WebGL2 browsers
+    const bootCanvas3D = async (fresh = false): Promise<boolean> => {
+      const target = fresh ? createFreshCanvas() : activeCanvas;
+      if (!target || !stage) {
+        showStaticSvg('TIER-2:SVG');
+        return false;
+      }
+      const { initCanvas3DFallback } = await import('../engine/canvas3dFallback');
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(240, Math.floor(rect.width || window.innerWidth));
+      const h = Math.max(180, Math.floor(rect.height || 360));
+      target.width = w;
+      target.height = h;
+      c2dCtrl = initCanvas3DFallback(target, geometryId, stageMode, updateTelemetry);
+      if (c2dCtrl) {
+        svgBox?.classList.add('hidden');
+        target.classList.remove('hidden');
+        if (tierBadge) tierBadge.textContent = 'TIER-2:3D-C2D';
+        c2dCtrl.resize(w, h, 1);
+        pushState();
+        applyPauseState();
+        return true;
+      }
+      showStaticSvg('TIER-2:SVG');
+      return false;
+    };
+
+    // DYNAMIC LAZY IMPORT: Tier-1 WebGL2 GLSL (~7.5 KB) is NEVER fetched on WebGPU browsers
+    const bootWebGL2 = async (w: number, h: number): Promise<boolean> => {
+      if (!activeCanvas) return bootCanvas3D(true);
+      const { initWebGL2Fallback } = await import('../engine/webglFallback');
+      activeCanvas.width = w;
+      activeCanvas.height = h;
+      glCtrl = initWebGL2Fallback(activeCanvas, meta.slices.length, geometryId, stageMode, {
+        onTelemetry: updateTelemetry,
+        onDegrade: () => {
+          glCtrl = null;
+          void bootCanvas3D(true);
+        },
+      });
+      if (glCtrl) {
+        svgBox?.classList.add('hidden');
+        activeCanvas.classList.remove('hidden');
+        if (tierBadge) tierBadge.textContent = 'TIER-1:WEBGL2';
+        glCtrl.resize(w, h, 1);
+        pushState();
+        applyPauseState();
+        return true;
+      }
+      return bootCanvas3D(true);
+    };
+
+    const initGpu = async (): Promise<void> => {
+      if (!activeCanvas || !stage) return;
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width || window.innerWidth));
+      const h = Math.max(240, Math.floor(rect.height || 360));
+
+      if (prefersReduced || saveData) {
+        await bootCanvas3D(false);
+        return;
+      }
+
+      let canUseWebGPU = false;
+      if ('gpu' in navigator && typeof activeCanvas.transferControlToOffscreen === 'function') {
+        try {
+          const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+          const info = (adapter as (GPUAdapter & { info?: { isFallbackAdapter?: boolean; architecture?: string } }) | null)?.info;
+          const isSw = Boolean(info?.isFallbackAdapter || info?.architecture?.toLowerCase().includes('swiftshader'));
+          canUseWebGPU = Boolean(adapter && !isSw);
+        } catch {
+          canUseWebGPU = false;
+        }
+      }
+
+      if (canUseWebGPU) {
+        try {
+          const offscreen = activeCanvas.transferControlToOffscreen();
+          const wInst = new Worker(new URL('../engine/lithicWorker.ts', import.meta.url), { type: 'module' });
+          wInst.onmessage = (ev: MessageEvent<WorkerOutboundMsg>) => {
+            if (ev.data.type === 'READY') {
+              worker = wInst;
+              svgBox?.classList.add('hidden');
+              activeCanvas?.classList.remove('hidden');
+              if (tierBadge) tierBadge.textContent = 'TIER-0:WEBGPU';
+              // FLUSH LATEST STATE ON READY: eliminates async boot morph race condition (A-04)
+              pushState();
+              applyPauseState();
+            } else if (ev.data.type === 'TELEMETRY') {
+              updateTelemetry(ev.data.fps, ev.data.idle);
+            } else if (ev.data.type === 'DEGRADE_TO_SVG') {
+              wInst.terminate();
+              worker = null;
+              void bootCanvas3D(true);
+            }
+          };
+          wInst.postMessage(
+            {
+              type: 'INIT',
+              canvas: offscreen,
+              width: w,
+              height: h,
+              dpr: 1,
+              sliceCount: meta.slices.length,
+              geometryId,
+              renderMode,
+              autoOrbit,
+              zoom,
+              offsetX,
+              offsetY,
+              stageMode,
+            },
+            [offscreen],
+          );
+          return;
+        } catch {
+          await bootCanvas3D(true);
+          return;
+        }
+      }
+
+      await bootWebGL2(w, h);
+    };
+
+    if (activeCanvas && stage) {
+      bindPointer(activeCanvas);
+      void initGpu();
+
+      const ro = new ResizeObserver((entries) => {
+        const box = entries[0]?.contentRect;
+        if (!box || box.width < 10 || box.height < 10) return;
+        if (worker) worker.postMessage({ type: 'RESIZE', width: box.width, height: box.height, dpr: 1 });
+        else if (glCtrl) glCtrl.resize(box.width, box.height, 1);
+        else if (c2dCtrl) c2dCtrl.resize(box.width, box.height, 1);
+      });
+      ro.observe(stage);
+
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.hidden) pauseLocks.add('tab-hidden');
+          else pauseLocks.delete('tab-hidden');
+          applyPauseState();
+        },
+        { signal: ac.signal },
+      );
+
+      // Ref-counted GPU freeze bus (Lightbox / CommandMatrix -> 0% background GPU burn)
+      window.addEventListener(
+        'stolith:pause-3d',
+        ((ev: CustomEvent<{ source: string; paused: boolean }>) => {
+          const { source, paused } = ev.detail;
+          if (paused) pauseLocks.add(source);
+          else pauseLocks.delete(source);
+          applyPauseState();
+        }) as EventListener,
+        { signal: ac.signal },
+      );
+
+      window.addEventListener(
+        'pagehide',
+        () => {
+          ro.disconnect();
+          ac.abort();
+          worker?.terminate();
+          glCtrl?.destroy();
+          c2dCtrl?.destroy();
+        },
+        { once: true },
+      );
+    }
+
+    orbitBtn?.addEventListener(
+      'click',
+      () => {
+        autoOrbit = !autoOrbit;
+        orbitBtn.textContent = autoOrbit ? 'ORBIT:AUTO' : 'ORBIT:LOCK';
+        orbitBtn.setAttribute('aria-pressed', autoOrbit ? 'true' : 'false');
+        orbitBtn.classList.toggle('bg-signal', autoOrbit);
+        orbitBtn.classList.toggle('text-void', autoOrbit);
+        orbitBtn.classList.toggle('font-bold', autoOrbit);
+        pushState();
+      },
+      { signal: ac.signal },
+    );
+
+    sliceSlider?.addEventListener('input', () => {
+      sliceY = Number(sliceSlider.value);
+      if (sliceValue) sliceValue.textContent = sliceY.toFixed(2);
+      lithicAudio.triggerSliceDetent(sliceY);
+      pushState();
+    }, { signal: ac.signal });
+
+    kernelBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        renderMode = Number(btn.dataset.kernel) as 0 | 1 | 2;
+        syncKernelButtons();
+        pushState();
+      }, { signal: ac.signal });
+    });
+
+    window.addEventListener(
+      'stolith:morph-specimen',
+      ((ev: CustomEvent<{
+        title?: string;
+        geometryId?: MonumentGeometryId;
+        sliceY?: number;
+        yaw?: number;
+        pitch?: number;
+        zoom?: number;
+        offsetX?: number;
+        offsetY?: number;
+        renderMode?: 0 | 1 | 2;
+        slices?: IsometricSliceInput[];
+        doctrineCritical?: boolean;
+      }>) => {
+        const d = ev.detail;
+        if (d.title && titleEl) { meta.title = d.title; titleEl.textContent = d.title; }
+        if (d.slices) meta.slices = d.slices;
+        if (d.geometryId !== undefined) {
+          geometryId = d.geometryId;
+          root.dataset.geometryId = String(geometryId);
+          if (d.yaw === undefined) yaw += 0.35;
+        }
+        if (d.yaw !== undefined) yaw = d.yaw;
+        if (d.pitch !== undefined) pitch = d.pitch;
+        if (d.zoom !== undefined) zoom = d.zoom;
+        if (d.offsetX !== undefined) offsetX = d.offsetX;
+        if (d.offsetY !== undefined) offsetY = d.offsetY;
+        if (d.doctrineCritical !== undefined) syncDoctrineFlag(d.doctrineCritical);
+        if (d.sliceY !== undefined) {
+          sliceY = d.sliceY;
+          if (sliceSlider) sliceSlider.value = String(sliceY);
+          if (sliceValue) sliceValue.textContent = sliceY.toFixed(2);
+          lithicAudio.triggerSliceDetent(sliceY);
+        }
+        if (d.renderMode !== undefined) { renderMode = d.renderMode; syncKernelButtons(); }
+        pushState();
+      }) as EventListener,
+      { signal: ac.signal },
+    );
+  });
+</script>

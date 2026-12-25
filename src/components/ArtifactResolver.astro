@@ -1,0 +1,99 @@
+---
+import { SOVEREIGN_SUITE } from '../data/sovereignSuite';
+import { extractKnownDigests } from '../core/cryptoDropVerifier';
+
+interface Props {
+  expectedSha256?: string;
+  label?: string;
+}
+
+const {
+  expectedSha256 = '',
+  label = 'ZERO-UPLOAD LOCAL BINARY SHA-256 VERIFIER',
+} = Astro.props;
+
+const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
+---
+
+<div class="border border-[var(--color-line)] bg-void" data-drop-verifier data-expected={expectedSha256}>
+  <div class="px-4 py-2 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
+    <span class="font-bold text-signal">{label}</span>
+    <span class="text-[var(--color-signal-dim)]">0 BYTES UPLOADED</span>
+  </div>
+
+  <label
+    class="block p-5 text-center cursor-pointer hover:bg-signal hover:text-void transition-colors"
+    data-drop-zone
+  >
+    <input type="file" class="sr-only" data-drop-input />
+    <div class="font-mono text-xs font-bold tracking-[0.12em] uppercase">
+      Drop file or click to compute SHA-256
+    </div>
+    <div class="mt-1.5 font-mono text-[10px] text-[var(--color-signal-dim)]">
+      {expectedSha256
+        ? `TARGET: ${expectedSha256}`
+        : knownDigests.length > 0
+          ? `Checks against ${knownDigests.length} sealed manifest digest(s)`
+          : 'Computes local Web Crypto SHA-256 digest in browser memory'}
+    </div>
+  </label>
+
+  <div class="hidden px-4 py-3 border-t border-[var(--color-line)] font-mono text-[11px] break-all" data-drop-output></div>
+  <script type="application/json" data-known-digests set:html={JSON.stringify(knownDigests)} />
+</div>
+
+<script>
+  import { verifyLocalBinary, type KnownDigestEntry } from '../core/cryptoDropVerifier';
+  import { lithicAudio } from '../core/lithicAudio';
+
+  document.querySelectorAll<HTMLElement>('[data-drop-verifier]').forEach((root) => {
+    const zone = root.querySelector<HTMLElement>('[data-drop-zone]');
+    const input = root.querySelector<HTMLInputElement>('[data-drop-input]');
+    const output = root.querySelector<HTMLElement>('[data-drop-output]');
+    const dataEl = root.querySelector<HTMLScriptElement>('[data-known-digests]');
+    const expected = (root.dataset.expected ?? '').trim().toLowerCase();
+    const known = JSON.parse(dataEl?.textContent ?? '[]') as KnownDigestEntry[];
+
+    async function handleFile(file: File): Promise<void> {
+      if (!output) return;
+      output.classList.remove('hidden', 'text-critical', 'text-signal');
+      output.textContent = `HASHING ${file.name} (${file.size} B)...`;
+
+      const res = await verifyLocalBinary(file, expected || undefined, known);
+      lithicAudio.triggerVerificationStamp(res.verified || (!expected && known.length === 0));
+
+      if (res.verified) {
+        const matched = res.matches
+          .map((m) => `${m.nodeCode} ${m.nodeName} (${m.filename})`)
+          .join(', ');
+        output.classList.add('text-signal');
+        output.textContent = `[VERIFIED] ${res.filename} | SHA-256: ${res.computedSha256}${matched ? ` | MATCH: ${matched}` : ''}`;
+      } else if (!expected && known.length === 0) {
+        output.classList.add('text-signal');
+        output.textContent = `[COMPUTED] ${res.filename} (${res.bytes} B) | SHA-256: ${res.computedSha256} | NOTE: No sealed release digests published yet.`;
+      } else {
+        output.classList.add('text-critical');
+        output.textContent = `[MISMATCH] ${res.filename} | SHA-256: ${res.computedSha256} | NO MATCH`;
+      }
+    }
+
+    input?.addEventListener('change', () => {
+      const f = input.files?.[0];
+      if (f) void handleFile(f);
+    });
+
+    zone?.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      zone.classList.add('bg-signal', 'text-void');
+    });
+    zone?.addEventListener('dragleave', () => {
+      zone.classList.remove('bg-signal', 'text-void');
+    });
+    zone?.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      zone.classList.remove('bg-signal', 'text-void');
+      const f = ev.dataTransfer?.files[0];
+      if (f) void handleFile(f);
+    });
+  });
+</script>

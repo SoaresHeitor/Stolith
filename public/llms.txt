@@ -1,0 +1,25 @@
+# STOLITH v6.0 // Local-First Sovereign Systems Registry
+
+> 100% static, local-first, zero-server Swiss-Brutalist architectural showcase and bespoke 1-Bit WebGPU 3D monument registry for Heitor Soares Silva.
+
+## Canonical Routes (4 Routes)
+- [Index](/) - Apex Hierarchy showcase (#01 DemiarchNative full-width above #02 Erudia, #03 AGON, #04 Kithord) with live hover-morphing 3D monuments.
+- [Chamber & Matrix](/projects) - Interactive 3D Monument Chamber and sortable specification matrix.
+- [Node Dossier](/node/demiarch-native) - 65/35 asymmetric dossier with sticky access rail, local build commands, and click-to-slice architecture layers.
+- [Vault & Ledger](/vault) - Access matrix, local Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, doctrine, and dynamic Air-Gap export.
+
+## Sovereign Hierarchy (Exact Order)
+- [RANK-01 DemiarchNative](/node/demiarch-native) ([JSON](/node/demiarch-native.json)): Sovereign Native v33.0 Spatial OS that embeds live Win32/UWP windows as 3D Monoliths inside a 144+ FPS D3D11/Vulkan/Metal voxel world.
+- [RANK-02 Erudia OS](/node/erudia-os) ([JSON](/node/erudia-os.json)): Zero-gamification learning OS with a ray-traced Schwarzschild core, 5-language typed i18n, 30+ routes, and Groq LLaMA 3.3 70B oracles.
+- [RANK-03 AGON v2.0](/node/agon-v2) ([JSON](/node/agon-v2.json)): 1-bit brutalist cognitive trainer with Progressive UI Subtraction, Panopticon Sentinel Eye, 9 protocols, and 7 native Rust daemons.
+- [RANK-04 Kithord v14.0](/node/kithord-v2) ([JSON](/node/kithord-v2.json)): WebGPU/TSL 3D guitar studio with single-manifold IK hands, 48-voice waveguide DSP, dual Rust/WASM crates, and neural AMT.
+
+## Contact & Rights
+- **Author:** Heitor Soares Silva
+- **Email:** system.erudia@gmail.com
+- © 2026 Heitor Soares Silva. All rights reserved.
+
+## Static Local Files
+- `/node/<slug>.json`: Validated StolithManifestV6 contract.
+- `/llms-full.txt`: Extended architecture, access posture, and v6.0 invariant reference.
+- `/semantic-index.json`: Quantized int8 offline search index (lazy-loaded by CommandMatrix).

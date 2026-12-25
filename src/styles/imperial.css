@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+@theme {
+  /* STOLITH-V6-005: STRICT 4-CHANNEL 1-BIT PALETTE LAW */
+  --color-void: #050505;
+  --color-signal: #FFFFFF;
+  --color-critical: #FF0000;
+  --color-vector: #FFB900;
+
+  /* DISCIPLINED 1-BIT LUMINANCE STEPPING (NO GREY/SLATE HEXES) */
+  --color-surface: rgba(255, 255, 255, 0.03);
+  --color-signal-body: rgba(255, 255, 255, 0.78);
+  --color-signal-dim: rgba(255, 255, 255, 0.46);
+  --color-line: rgba(255, 255, 255, 0.16);
+  --color-line-strong: rgba(255, 255, 255, 0.46);
+
+  /* ZERO CURVATURE ENFORCEMENT */
+  --radius-none: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-full: 0px;
+
+  /* SWISS-BRUTALIST TYPOGRAPHY DUOPOLY (NO EXTERNAL FONT CDNS) */
+  --font-sans: "Inter", "Helvetica Neue", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  *, *::before, *::after {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #050505;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    color-scheme: dark;
+    overflow-x: hidden;
+  }
+
+  .font-mono, code, pre, kbd, samp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: #FFFFFF;
+    color: #050505;
+  }
+
+  /* HARD GUARD: STRIP #FFB900 INSIDE DOCTRINE-CRITICAL SUBTREES (ERUDIA / AGON) */
+  [data-doctrine-critical="true"] {
+    --color-vector: #FFFFFF;
+  }
+}
+
+.monolith-frame {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  border-inline: 1px solid var(--color-line);
+}
+
+.hairline-card {
+  background-color: #050505;
+  transition: background-color 120ms linear, border-color 120ms linear;
+}
+
+.hairline-card:hover {
+  background-color: var(--color-surface);
+}
+
+.stolith-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid var(--color-line-strong);
+  background-color: #050505;
+  color: #FFFFFF;
+  padding: 0.55rem 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear;
+}
+
+.stolith-btn:hover,
+.stolith-btn:focus-visible {
+  background-color: #FFFFFF;
+  border-color: #FFFFFF;
+  color: #050505;
+  outline: 1px solid #FF0000;
+  outline-offset: -2px;
+}
+
+.stolith-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid #FFFFFF;
+  background-color: #FFFFFF;
+  color: #050505;
+  padding: 0.55rem 1.05rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear;
+}
+
+.stolith-btn-primary:hover,
+.stolith-btn-primary:focus-visible {
+  background-color: #050505;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  outline: 1px solid #FF0000;
+  outline-offset: -2px;
+}
+
+.stolith-btn-critical {
+  border-color: #FF0000;
+  color: #FF0000;
+}
+
+.stolith-btn-critical:hover,
+.stolith-btn-critical:focus-visible {
+  background-color: #FF0000;
+  color: #050505;
+}
+
+/* EXHIBITION OVERLAY SCRIM (NO BLUR, STRICT 1-BIT VOID ALPHA) */
+.exhibition-panel {
+  background-color: rgba(5, 5, 5, 0.90);
+  border: 1px solid var(--color-line-strong);
+}
+
+.exhibition-panel-soft {
+  background-color: rgba(5, 5, 5, 0.78);
+  border: 1px solid var(--color-line);
+}
+
+/* EVIDENCE SCREENSHOT OPTICAL MODES */
+.evidence-img {
+  transition: filter 140ms linear;
+}
+
+.evidence-img[data-optical="1bit"] {
+  filter: grayscale(1) contrast(1.28) brightness(1.08);
+}
+
+.evidence-img[data-optical="raw"] {
+  filter: none;
+}
+
+/* FLOATING HUD CORNER BRACKET */
+.hud-corners {
+  position: relative;
+}
+
+.hud-corners::before,
+.hud-corners::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.hud-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #FFFFFF;
+  border-left: 2px solid #FFFFFF;
+}
+
+.hud-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #FFFFFF;
+  border-right: 2px solid #FFFFFF;
+}

@@ -1,0 +1,382 @@
+// STOLITH v6.1 - Optimized Pass-1 Bespoke SDF Raymarcher + Sphere Early-Out
+// 0 = DEMIARCH NATIVE : Sovereign Palace Grand Nave, Reflecting Basin & Dual Floating WGC Monoliths
+// 1 = ERUDIA OS       : Schwarzschild Gravitational Lens, Accretion Disk & Geodesic Wireframe Core
+// 2 = AGON v2.0       : Panopticon Sentinel Eye Shutter & 7-Daemon Polar Citadel
+// 3 = KITHORD v14.0   : Contoured Waveguide Guitar, Helmholtz Cavity, 6 Strings & Chromagram Halo
+
+struct LithUniforms {
+    resolution: vec2<f32>,
+    time: f32,
+    sliceY: f32,
+    yaw: f32,
+    pitch: f32,
+    renderMode: u32,    // 0 = 1-Bit Bayer, 1 = Sobel Contour, 2 = Offscreen Luma for sobel_ascii.wgsl
+    sliceCount: f32,
+    geometryId: u32,    // 0 = Demiarch, 1 = Erudia, 2 = AGON, 3 = Kithord
+    zoom: f32,
+    offsetX: f32,
+    offsetY: f32,
+    stageMode: u32,     // 0 = Chamber, 1 = Exhibition (horizon grid + 1-bit orbital dust)
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: LithUniforms;
+
+const COL_VOID     = vec3<f32>(0.0196, 0.0196, 0.0196); // #050505
+const COL_SIGNAL   = vec3<f32>(1.0000, 1.0000, 1.0000); // #FFFFFF
+const COL_CRITICAL = vec3<f32>(1.0000, 0.0000, 0.0000); // #FF0000
+
+const BAYER4 = array<f32, 16>(
+     0.0 / 16.0,  8.0 / 16.0,  2.0 / 16.0, 10.0 / 16.0,
+    12.0 / 16.0,  4.0 / 16.0, 14.0 / 16.0,  6.0 / 16.0,
+     3.0 / 16.0, 11.0 / 16.0,  1.0 / 16.0,  9.0 / 16.0,
+    15.0 / 16.0,  7.0 / 16.0, 13.0 / 16.0,  5.0 / 16.0
+);
+
+@vertex
+fn vs_main(@builtin(vertex_index) idx: u32) -> @builtin(position) vec4<f32> {
+    var pos = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>( 3.0, -1.0),
+        vec2<f32>(-1.0,  3.0)
+    );
+    return vec4<f32>(pos[idx], 0.0, 1.0);
+}
+
+fn rot2(a: f32) -> mat2x2<f32> {
+    let c = cos(a);
+    let s = sin(a);
+    return mat2x2<f32>(c, -s, s, c);
+}
+
+fn hash21(p: vec2<f32>) -> f32 {
+    var q = fract(p * vec2<f32>(123.34, 456.21));
+    q += dot(q, q + 45.32);
+    return fract(q.x * q.y);
+}
+
+// Analytic ray–bounding-sphere intersection for instant sky rejection & tNear jump
+fn intersectBounds(ro: vec3<f32>, rd: vec3<f32>, r: f32) -> vec2<f32> {
+    let b = dot(ro, rd);
+    let c = dot(ro, ro) - r * r;
+    let h = b * b - c;
+    if (h < 0.0) { return vec2<f32>(-1.0, -1.0); }
+    let s = sqrt(h);
+    return vec2<f32>(max(0.0, -b - s), -b + s);
+}
+
+fn sdBox(p: vec3<f32>, b: vec3<f32>) -> f32 {
+    let q = abs(p) - b;
+    return length(max(q, vec3<f32>(0.0))) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+
+fn sdCylinderY(p: vec3<f32>, r: f32, h: f32) -> f32 {
+    let d = abs(vec2<f32>(length(p.xz), p.y)) - vec2<f32>(r, h);
+    return min(max(d.x, d.y), 0.0) + length(max(d, vec2<f32>(0.0)));
+}
+
+fn sdCylinderZ(p: vec3<f32>, r: f32, h: f32) -> f32 {
+    let d = abs(vec2<f32>(length(p.xy), p.z)) - vec2<f32>(r, h);
+    return min(max(d.x, d.y), 0.0) + length(max(d, vec2<f32>(0.0)));
+}
+
+fn sdTorus(p: vec3<f32>, t: vec2<f32>) -> f32 {
+    let q = vec2<f32>(length(p.xz) - t.x, p.y);
+    return length(q) - t.y;
+}
+
+fn sdOctahedron(p: vec3<f32>, s: f32) -> f32 {
+    let ap = abs(p);
+    return (ap.x + ap.y + ap.z - s) * 0.57735027;
+}
+
+// MONUMENT 0 // DEMIARCH NATIVE v33.0 - Sovereign Palace Grand Nave & Dual Floating WGC Monoliths
+fn sdfDemiarchPalace(p: vec3<f32>, detail: bool) -> f32 {
+    let slab = sdBox(p - vec3<f32>(0.0, -0.84, 0.0), vec3<f32>(1.08, 0.09, 0.88));
+    let basinCut = sdBox(p - vec3<f32>(0.0, -0.78, 0.0), vec3<f32>(0.24, 0.08, 0.72));
+    let floorBase = max(slab, -basinCut);
+    let ripple = select(0.0, 0.012 * step(0.5, fract(p.z * 8.0)), detail);
+    let waterPlane = sdBox(p - vec3<f32>(0.0, -0.82 - ripple, 0.0), vec3<f32>(0.22, 0.02, 0.68));
+
+    let cz = clamp(round(p.z / 0.52), -1.0, 1.0) * 0.52;
+    let colP = vec3<f32>(abs(p.x) - 0.86, p.y, p.z - cz);
+    let flute = select(0.0, 0.012 * step(0.5, fract(atan2(colP.z, colP.x) * 1.90986)), detail);
+    let columns = sdCylinderY(colP - vec3<f32>(0.0, -0.04, 0.0), 0.072 - flute, 0.72);
+    let colBase = sdBox(colP - vec3<f32>(0.0, -0.72, 0.0), vec3<f32>(0.11, 0.05, 0.11));
+    let colCap = sdBox(colP - vec3<f32>(0.0, 0.66, 0.0), vec3<f32>(0.12, 0.05, 0.12));
+
+    let beam = sdBox(vec3<f32>(abs(p.x) - 0.86, p.y - 0.76, p.z), vec3<f32>(0.11, 0.07, 0.74));
+    let rearPortal = sdBox(p - vec3<f32>(0.0, 0.04, -0.68), vec3<f32>(0.76, 0.82, 0.08));
+    let rearVoid = sdBox(p - vec3<f32>(0.0, -0.08, -0.68), vec3<f32>(0.36, 0.56, 0.24));
+    let portal = max(rearPortal, -rearVoid);
+
+    var mp = vec3<f32>(abs(p.x) - 0.44, p.y - 0.02, p.z - 0.14);
+    let mXZ = rot2(0.30) * mp.xz;
+    mp = vec3<f32>(mXZ.x, mp.y, mXZ.y);
+    let monoOuter = sdBox(mp, vec3<f32>(0.30, 0.21, 0.032));
+    let monoScreen = sdBox(mp - vec3<f32>(0.0, -0.01, 0.026), vec3<f32>(0.25, 0.15, 0.022));
+    let monoBar = sdBox(mp - vec3<f32>(0.0, 0.16, 0.032), vec3<f32>(0.25, 0.02, 0.01));
+    let monoliths = min(max(monoOuter, -monoScreen), monoBar);
+
+    let anchor = sdOctahedron(p - vec3<f32>(0.0, 0.62, -0.10), 0.17);
+    let palace = min(min(floorBase, waterPlane), min(min(columns, min(colBase, colCap)), min(beam, portal)));
+    return min(palace, min(monoliths, anchor));
+}
+
+// MONUMENT 1 // ERUDIA OS - Schwarzschild Gravitational Lens & Geodesic Wireframe Core
+fn sdfErudiaSchwarzschild(p: vec3<f32>, detail: bool) -> f32 {
+    let horizon = length(p) - 0.34;
+    let photonRing = sdTorus(vec3<f32>(p.x, p.z, p.y), vec2<f32>(0.52, 0.020));
+    let dDiskP = vec3<f32>(p.x, 0.961055 * p.y - 0.276356 * p.z, 0.276356 * p.y + 0.961055 * p.z);
+    let wave = select(0.0, 0.014 * step(0.62, fract(length(dDiskP.xz) * 7.5)), detail);
+    let accretion = max(
+        sdCylinderY(dDiskP, 0.98 + wave, 0.018),
+        -sdCylinderY(dDiskP, 0.50, 0.12)
+    );
+
+    // Precomputed rotation constants for geodesic meridian cage (zero per-step sin/cos)
+    let r1 = sdTorus(p, vec2<f32>(0.76, 0.022));
+    let r2 = sdTorus(vec3<f32>(p.x, 0.5 * p.y - 0.866025 * p.z, 0.866025 * p.y + 0.5 * p.z), vec2<f32>(0.76, 0.022));
+    let r3 = sdTorus(vec3<f32>(p.x, 0.5 * p.y + 0.866025 * p.z, -0.866025 * p.y + 0.5 * p.z), vec2<f32>(0.76, 0.022));
+    let r4 = sdTorus(vec3<f32>(0.707107 * (p.x - p.y), 0.707107 * (p.x + p.y), p.z), vec2<f32>(0.76, 0.022));
+    let r5 = sdTorus(vec3<f32>(0.707107 * (p.x + p.y), 0.707107 * (-p.x + p.y), p.z), vec2<f32>(0.76, 0.022));
+    let cage = min(min(r1, r2), min(r3, min(r4, r5)));
+
+    let octShell = abs(sdOctahedron(p, 0.92)) - 0.022;
+    let octCut = min(sdBox(p, vec3<f32>(1.1, 0.42, 0.42)), min(sdBox(p, vec3<f32>(0.42, 1.1, 0.42)), sdBox(p, vec3<f32>(0.42, 0.42, 1.1))));
+    let struts = max(octShell, -octCut);
+    let spine = sdCylinderY(p, 0.018, 1.02);
+
+    return min(min(horizon, photonRing), min(accretion, min(cage, min(struts, spine))));
+}
+
+// MONUMENT 2 // AGON v2.0 - Panopticon Sentinel Eye & 7-Daemon Polar Citadel
+fn sdfAgonSentinel(p: vec3<f32>, detail: bool) -> f32 {
+    let sector = 0.8975979;
+    let ang = atan2(p.z, p.x);
+    let folded = ang - sector * round(ang / sector);
+    let rad = length(p.xz);
+    let fp = vec3<f32>(cos(folded) * rad, p.y, sin(folded) * rad);
+    let pillarRaw = sdBox(fp - vec3<f32>(0.82, 0.0, 0.0), vec3<f32>(0.10, 0.78, 0.095));
+    let slit = sdBox(fp - vec3<f32>(0.88, 0.04, 0.0), vec3<f32>(0.07, 0.46, 0.026));
+    let cap = sdBox(fp - vec3<f32>(0.82, 0.80, 0.0), vec3<f32>(0.13, 0.04, 0.12));
+    let daemons = min(max(pillarRaw, -slit), cap);
+
+    let teeth = select(0.0, 0.026 * step(0.5, fract(ang * 3.34225)), detail);
+    let collarY = abs(p.y) - 0.54;
+    let collars = max(
+        sdCylinderY(vec3<f32>(p.x, collarY, p.z), 0.94 + teeth, 0.07),
+        -sdCylinderY(vec3<f32>(p.x, collarY, p.z), 0.68, 0.14)
+    );
+    let plinth = sdCylinderY(p - vec3<f32>(0.0, -0.84, 0.0), 0.98, 0.07);
+
+    let eyeHousing = max(sdBox(p, vec3<f32>(0.48, 0.36, 0.24)), -sdBox(p, vec3<f32>(0.40, 0.20, 0.30)));
+    let upperBlade = sdBox(p - vec3<f32>(0.0, 0.19, 0.18), vec3<f32>(0.42, 0.07, 0.06));
+    let lowerBlade = sdBox(p - vec3<f32>(0.0, -0.19, 0.18), vec3<f32>(0.42, 0.07, 0.06));
+    let irisRing = sdTorus(vec3<f32>(p.x, p.z, p.y), vec2<f32>(0.18, 0.032));
+    let pupilCore = sdOctahedron(p, 0.13);
+
+    return min(min(daemons, collars), min(plinth, min(eyeHousing, min(min(upperBlade, lowerBlade), min(irisRing, pupilCore)))));
+}
+
+// MONUMENT 3 // KITHORD v14.0 - Waveguide Guitar, Helmholtz Cavity, 6 Strings & Chromagram Halo
+fn sdfKithordGuitar(p: vec3<f32>, detail: bool) -> f32 {
+    let fretRidge = select(0.0, 0.012 * step(0.84, fract((p.y + 0.18) * 6.5)), detail);
+    let neck = sdBox(p - vec3<f32>(0.0, 0.16, 0.0), vec3<f32>(0.17, 0.80, 0.085 + fretRidge));
+    let head = sdBox(p - vec3<f32>(0.0, 0.96, -0.02), vec3<f32>(0.22, 0.16, 0.06));
+    let pegY = clamp(round((p.y - 0.96) / 0.085), -1.0, 1.0) * 0.085;
+    let pegs = sdCylinderZ(vec3<f32>(abs(p.x) - 0.27, p.y - (0.96 + pegY), p.z + 0.02), 0.026, 0.05);
+
+    let lowerBout = sdCylinderZ(p - vec3<f32>(0.0, -0.56, -0.02), 0.50, 0.14);
+    let upperBout = sdCylinderZ(p - vec3<f32>(0.0, -0.18, -0.02), 0.36, 0.13);
+    let bodyBase = max(min(lowerBout, upperBout), sdBox(p - vec3<f32>(0.0, -0.44, -0.02), vec3<f32>(0.62, 0.52, 0.15)));
+    let cutaway = sdCylinderZ(vec3<f32>(abs(p.x) - 0.42, p.y + 0.04, p.z), 0.18, 0.28);
+    let body = max(bodyBase, -cutaway);
+
+    let hp = p - vec3<f32>(0.0, -0.44, 0.0);
+    let carvedBody = max(body, -sdCylinderZ(hp - vec3<f32>(0.0, 0.0, 0.09), 0.22, 0.16));
+    let baffle = sdTorus(vec3<f32>(hp.x, hp.z + 0.05, hp.y), vec2<f32>(0.16, 0.020));
+    let bridge = sdBox(p - vec3<f32>(0.0, -0.78, 0.14), vec3<f32>(0.26, 0.04, 0.04));
+
+    let sp = p - vec3<f32>(0.0, 0.06, 0.135);
+    let strIdx = clamp(floor(sp.x / 0.052) + 0.5, -2.5, 2.5);
+    let strings = sdCylinderY(vec3<f32>(sp.x - strIdx * 0.052, sp.y, sp.z), 0.0085, 0.86);
+
+    let chP = p - vec3<f32>(0.0, 0.90, 0.0);
+    let chNotch = select(0.0, 0.015 * step(0.55, fract(atan2(chP.y, chP.x) * 1.90986)), detail);
+    let halo = sdTorus(vec3<f32>(chP.x, chP.z, chP.y), vec2<f32>(0.36, 0.024 + chNotch));
+
+    return min(min(min(neck, head), pegs), min(carvedBody, min(min(baffle, bridge), min(strings, halo))));
+}
+
+fn mapMonument(p: vec3<f32>, detail: bool) -> vec2<f32> {
+    var dBase: f32;
+    if (u.geometryId == 1u) {
+        dBase = sdfErudiaSchwarzschild(p, detail);
+    } else if (u.geometryId == 2u) {
+        dBase = sdfAgonSentinel(p, detail);
+    } else if (u.geometryId == 3u) {
+        dBase = sdfKithordGuitar(p, detail);
+    } else {
+        dBase = sdfDemiarchPalace(p, detail);
+    }
+
+    if (u.sliceY < 0.995) {
+        let cutY = mix(-0.98, 1.15, clamp(u.sliceY, 0.0, 1.0));
+        let dCut = p.y - cutY;
+        if (dCut > dBase) {
+            return vec2<f32>(dCut, 2.0);
+        }
+    }
+    return vec2<f32>(dBase, 1.0);
+}
+
+fn calcNormal(p: vec3<f32>) -> vec3<f32> {
+    let e = vec2<f32>(0.0022, -0.0022);
+    return normalize(
+        e.xyy * mapMonument(p + e.xyy, true).x +
+        e.yyx * mapMonument(p + e.yyx, true).x +
+        e.yxy * mapMonument(p + e.yxy, true).x +
+        e.xxx * mapMonument(p + e.xxx, true).x
+    );
+}
+
+fn calcAO(p: vec3<f32>, n: vec3<f32>) -> f32 {
+    var occ = 0.0;
+    var sca = 1.0;
+    for (var i = 0; i < 2; i = i + 1) {
+        let h = 0.06 + 0.14 * f32(i);
+        let d = mapMonument(p + n * h, false).x;
+        occ += (h - d) * sca;
+        sca *= 0.62;
+    }
+    return clamp(1.0 - 2.6 * occ, 0.0, 1.0);
+}
+
+fn calcShadow(ro: vec3<f32>, rd: vec3<f32>) -> f32 {
+    var t = 0.045;
+    for (var i = 0; i < 8; i = i + 1) {
+        let h = mapMonument(ro + rd * t, false).x;
+        if (h < 0.003) { return 0.22; }
+        t += clamp(h, 0.05, 0.35);
+        if (t > 2.8) { break; }
+    }
+    return 1.0;
+}
+
+fn sampleAtmosphere(ro: vec3<f32>, rd: vec3<f32>, fragPos: vec2<f32>) -> vec3<f32> {
+    if (u.stageMode == 0u) {
+        return COL_VOID;
+    }
+
+    if (rd.y < -0.025) {
+        let tg = (-1.04 - ro.y) / rd.y;
+        if (tg > 0.0 && tg < 26.0) {
+            let gp = ro + rd * tg;
+            let minDim = max(min(u.resolution.x, u.resolution.y), 1.0);
+            // Analytic ray-footprint width in grid-cell space (eliminates Nyquist aliasing at grazing angles)
+            let footprint = clamp((tg * 1.15 * 2.1) / (minDim * max(abs(rd.y), 0.04)), 0.004, 0.50);
+            let halfWidth = max(0.012, footprint * 0.55);
+
+            let dx = abs(fract(gp.x * 1.15 + 0.5) - 0.5);
+            let dz = abs(fract(gp.z * 1.15 + 0.5) - 0.5);
+            let lineX = 1.0 - smoothstep(0.0, halfWidth, dx);
+            let lineZ = 1.0 - smoothstep(0.0, halfWidth, dz);
+
+            let nyquistFade = 1.0 - smoothstep(0.16, 0.44, footprint);
+            let distFade = clamp(1.0 - tg / 22.0, 0.0, 1.0);
+            let intensity = max(lineX, lineZ) * distFade * nyquistFade * 0.68;
+
+            var bayer = BAYER4;
+            let bt = bayer[(u32(fragPos.y) & 3u) * 4u + (u32(fragPos.x) & 3u)];
+            if (intensity > bt) {
+                return COL_SIGNAL;
+            }
+        }
+    }
+
+    let cell = floor(vec2<f32>(atan2(rd.x, rd.z) * 210.0, rd.y * 230.0));
+    if (hash21(cell) > 0.9965) {
+        return COL_SIGNAL;
+    }
+    return COL_VOID;
+}
+
+@fragment
+fn fs_main(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
+    let minDim = max(min(u.resolution.x, u.resolution.y), 1.0);
+    let rawUv = (fragPos.xy - 0.5 * u.resolution) / minDim;
+    let uv = vec2<f32>(rawUv.x - u.offsetX, rawUv.y - u.offsetY);
+
+    let dist = clamp(u.zoom, 2.2, 6.0);
+    var ro = vec3<f32>(0.0, 0.06, dist);
+    var rd = normalize(vec3<f32>(uv.x, -uv.y, -1.95));
+
+    let rx = rot2(u.pitch);
+    let ry = rot2(u.yaw);
+    let roYZ = rx * ro.yz; ro = vec3<f32>(ro.x, roYZ.x, roYZ.y);
+    let rdYZ = rx * rd.yz; rd = vec3<f32>(rd.x, rdYZ.x, rdYZ.y);
+    let roXZ = ry * ro.xz; ro = vec3<f32>(roXZ.x, ro.y, roXZ.y);
+    let rdXZ = ry * rd.xz; rd = normalize(vec3<f32>(rdXZ.x, rd.y, rdXZ.y));
+
+    let bounds = intersectBounds(ro, rd, 1.56);
+    var hit = false;
+    var mat = 0.0;
+    var t = bounds.x;
+
+    if (bounds.y > 0.0) {
+        for (var i = 0; i < 52; i = i + 1) {
+            let res = mapMonument(ro + rd * t, false);
+            if (res.x < 0.0024) {
+                hit = true;
+                mat = res.y;
+                break;
+            }
+            t += res.x;
+            if (t > bounds.y) { break; }
+        }
+    }
+
+    if (!hit) {
+        let bg = sampleAtmosphere(ro, rd, fragPos.xy);
+        if (u.renderMode == 2u) {
+            let l = dot(bg, vec3<f32>(0.299, 0.587, 0.114));
+            return vec4<f32>(vec3<f32>(select(0.0, 0.14, l > 0.5)), 1.0);
+        }
+        return vec4<f32>(bg, 1.0);
+    }
+
+    let p = ro + rd * t;
+
+    if (mat > 1.5) {
+        let wallDist = abs(mapMonument(p - vec3<f32>(0.0, 0.015, 0.0), false).x);
+        if (wallDist < 0.032) { return vec4<f32>(COL_CRITICAL, 1.0); }
+        let grid = abs(fract(p.xz * 8.0) - 0.5);
+        let isGrid = step(0.45, max(grid.x, grid.y));
+        return vec4<f32>(select(COL_VOID, COL_SIGNAL, isGrid > 0.5), 1.0);
+    }
+
+    let n = calcNormal(p);
+    let keyDir = normalize(vec3<f32>(0.62, 0.84, 0.52));
+    let ao = calcAO(p, n);
+    let sh = calcShadow(p + n * 0.008, keyDir);
+    let diff = clamp(dot(n, keyDir), 0.0, 1.0) * sh;
+    let rim = pow(clamp(1.0 - abs(dot(n, -rd)), 0.0, 1.0), 2.8);
+    let luma = clamp((0.06 + diff * 0.84) * ao + rim * 0.34, 0.0, 1.0);
+
+    if (u.renderMode == 2u) {
+        return vec4<f32>(vec3<f32>(luma), 1.0);
+    }
+
+    if (u.renderMode == 1u) {
+        let edge = 1.0 - abs(dot(n, -rd));
+        let crevice = 1.0 - ao;
+        return vec4<f32>(select(COL_VOID, COL_SIGNAL, edge > 0.60 || crevice > 0.56), 1.0);
+    }
+
+    var bayer = BAYER4;
+    let threshold = bayer[(u32(fragPos.y) & 3u) * 4u + (u32(fragPos.x) & 3u)];
+    return vec4<f32>(select(COL_VOID, COL_SIGNAL, luma > threshold), 1.0);
+}

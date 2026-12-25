@@ -1,0 +1,161 @@
+---
+// Global `/` & `Cmd+K` Command Palette - Lazy-loads /semantic-index.json ONLY on invocation; 0 innerHTML.
+---
+
+<div
+  id="command-matrix-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="STOLITH Quick Jump"
+  class="hidden fixed inset-0 z-50 bg-void/95 flex items-start justify-center pt-[12vh] px-4"
+>
+  <div class="w-full max-w-2xl border border-signal bg-void text-signal">
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--color-line)] font-mono text-[11px] tracking-[0.14em] uppercase">
+      <span class="font-bold">QUICK JUMP // PROJECTS, DOWNLOADS &amp; LAYERS</span>
+      <button type="button" id="command-matrix-close" class="px-2 py-0.5 border border-[var(--color-line-strong)] hover:bg-signal hover:text-void cursor-pointer">
+        ESC
+      </button>
+    </div>
+    <div class="border-b border-[var(--color-line)] flex items-center">
+      <span class="px-4 py-3 font-mono text-xs font-bold text-critical">&gt;</span>
+      <input
+        id="command-matrix-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Type a project, tech stack, or route (e.g. kithord, rust, downloads)..."
+        class="w-full py-3 pr-4 bg-void text-signal font-mono text-xs focus:outline-none"
+      />
+    </div>
+    <ul id="command-matrix-results" role="listbox" class="max-h-[50vh] overflow-y-auto divide-y divide-[var(--color-line)]"></ul>
+    <div class="px-4 py-2 border-t border-[var(--color-line)] flex justify-between font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]">
+      <span>&uarr;/&darr; MOVE · ENTER OPEN</span>
+      <span id="command-matrix-status">LOCAL INDEX</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import type { SemanticIndexDocument, SemanticIndexEntry } from '../core/semanticIndex';
+
+  const modal = document.getElementById('command-matrix-modal');
+  const input = document.getElementById('command-matrix-input') as HTMLInputElement | null;
+  const listEl = document.getElementById('command-matrix-results');
+  const closeBtn = document.getElementById('command-matrix-close');
+  const statusEl = document.getElementById('command-matrix-status');
+
+  let indexDoc: SemanticIndexDocument | null = null;
+  let searchFn: ((doc: SemanticIndexDocument, q: string, limit?: number) => SemanticIndexEntry[]) | null = null;
+  let results: SemanticIndexEntry[] = [];
+  let activeIdx = 0;
+
+  async function ensureLoaded(): Promise<boolean> {
+    if (indexDoc && searchFn) return true;
+    try {
+      const [mod, res] = await Promise.all([
+        import('../core/semanticIndex'),
+        fetch('/semantic-index.json', { cache: 'force-cache' }),
+      ]);
+      searchFn = mod.searchSemanticIndex;
+      indexDoc = (await res.json()) as SemanticIndexDocument;
+      if (statusEl) statusEl.textContent = `${indexDoc.entries.length} LOCAL ENTRIES`;
+      return true;
+    } catch {
+      if (statusEl) statusEl.textContent = 'INDEX UNAVAILABLE';
+      return false;
+    }
+  }
+
+  /** Safe DOM construction (zero innerHTML XSS exposure). */
+  function render(entries: SemanticIndexEntry[]): void {
+    results = entries;
+    activeIdx = 0;
+    if (!listEl) return;
+    listEl.replaceChildren();
+
+    if (entries.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'px-4 py-3 font-mono text-xs text-critical uppercase';
+      li.textContent = 'NO MATCHING PROJECT OR ENTRY';
+      listEl.appendChild(li);
+      return;
+    }
+
+    entries.forEach((entry, idx) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+
+      const a = document.createElement('a');
+      a.href = entry.href;
+      a.dataset.cmIdx = String(idx);
+      a.className = idx === 0
+        ? 'block px-4 py-3 bg-signal text-void'
+        : 'block px-4 py-3 text-signal hover:bg-signal hover:text-void';
+
+      const top = document.createElement('div');
+      top.className = 'flex items-center justify-between gap-2 font-mono text-xs';
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'font-bold uppercase';
+      titleSpan.textContent = entry.title;
+      const kindSpan = document.createElement('span');
+      kindSpan.className = 'text-[10px] px-1.5 border border-current uppercase';
+      kindSpan.textContent = entry.kind;
+      top.append(titleSpan, kindSpan);
+
+      const sub = document.createElement('div');
+      sub.className = 'mt-1 text-xs opacity-80 truncate';
+      sub.textContent = entry.subtitle;
+
+      a.append(top, sub);
+      li.appendChild(a);
+      listEl.appendChild(li);
+    });
+  }
+
+  function highlight(): void {
+    listEl?.querySelectorAll<HTMLAnchorElement>('a[data-cm-idx]').forEach((a, idx) => {
+      const sel = idx === activeIdx;
+      a.classList.toggle('bg-signal', sel);
+      a.classList.toggle('text-void', sel);
+      a.parentElement?.setAttribute('aria-selected', sel ? 'true' : 'false');
+      if (sel) a.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  async function open(): Promise<void> {
+    if (!modal || !input) return;
+    modal.classList.remove('hidden');
+    window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'command-matrix', paused: true } }));
+    input.value = '';
+    input.focus();
+    if (await ensureLoaded() && indexDoc && searchFn) {
+      render(searchFn(indexDoc, '', 10));
+    }
+  }
+
+  function close(): void {
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'command-matrix', paused: false } }));
+  }
+
+  document.addEventListener('click', (ev) => {
+    if ((ev.target as HTMLElement | null)?.closest('[data-open-command-matrix]')) { ev.preventDefault(); void open(); return; }
+    if (ev.target === modal) close();
+  });
+  closeBtn?.addEventListener('click', close);
+  input?.addEventListener('input', () => { if (indexDoc && searchFn) render(searchFn(indexDoc, input.value, 10)); });
+
+  document.addEventListener('keydown', (ev) => {
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); modal?.classList.contains('hidden') ? void open() : close(); return; }
+    if (ev.key === '/' && !typing && modal?.classList.contains('hidden')) { ev.preventDefault(); void open(); return; }
+    if (modal?.classList.contains('hidden')) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+    else if (ev.key === 'ArrowDown' && results.length) { ev.preventDefault(); activeIdx = (activeIdx + 1) % results.length; highlight(); }
+    else if (ev.key === 'ArrowUp' && results.length) { ev.preventDefault(); activeIdx = (activeIdx - 1 + results.length) % results.length; highlight(); }
+    else if (ev.key === 'Enter' && results[activeIdx]) { ev.preventDefault(); window.location.href = results[activeIdx]!.href; }
+  });
+</script>

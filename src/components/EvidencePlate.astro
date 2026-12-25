@@ -1,0 +1,230 @@
+---
+import type { EvidencePlate as EvidencePlateData } from '../core/manifest.schema';
+
+interface Props {
+  plate: EvidencePlateData;
+  index: number;
+  group: string;
+  compact?: boolean;
+  defaultRaw?: boolean;
+  eager?: boolean;
+}
+
+const { plate, index, group, compact = false, defaultRaw = false, eager = false } = Astro.props;
+const initialMode = defaultRaw ? 'raw' : '1bit';
+const [imgWidth = 1280, imgHeight = 720] = plate.resolution.split('x').map(Number);
+---
+
+<figure
+  class="group border border-[var(--color-line)] bg-void flex flex-col overflow-hidden"
+  data-evidence-card
+  data-evidence-group={group}
+  data-evidence-index={index}
+  data-evidence-src={plate.src}
+  data-evidence-label={plate.label}
+  data-evidence-caption={plate.caption}
+  data-evidence-subsystem={plate.subsystem}
+  data-evidence-resolution={plate.resolution}
+>
+  <div class:list={['relative overflow-hidden bg-void border-b border-[var(--color-line)]', plate.aspect === '16:10' ? 'aspect-[16/10]' : 'aspect-video']}>
+    <button
+      type="button"
+      data-open-lightbox
+      class="block w-full h-full cursor-zoom-in focus:outline-none focus:ring-0"
+      aria-label={`Inspect ${plate.label} in full view`}
+    >
+      <img
+        src={plate.src}
+        alt={plate.label}
+        width={imgWidth}
+        height={imgHeight}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+        decoding="async"
+        data-optical={initialMode}
+        class="evidence-img w-full h-full object-cover object-center"
+      />
+    </button>
+
+    <div class="absolute top-2 right-2 flex items-center gap-1 font-mono text-[10px] tracking-[0.1em] uppercase">
+      <button
+        type="button"
+        data-toggle-optical
+        class="px-1.5 py-0.5 border border-[var(--color-line-strong)] bg-void text-signal hover:bg-signal hover:text-void cursor-pointer"
+        title="Toggle 1-Bit monochrome filter vs raw capture"
+      >
+        {defaultRaw ? 'RAW' : '1-BIT'}
+      </button>
+    </div>
+
+    <div class="pointer-events-none absolute bottom-2 left-2 px-1.5 py-0.5 border border-[var(--color-line)] bg-void font-mono text-[9px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]">
+      F0{index + 1} · {plate.resolution}
+    </div>
+  </div>
+
+  <figcaption class:list={['flex flex-col gap-1', compact ? 'p-2.5' : 'p-3.5']}>
+    <div class="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em] uppercase">
+      <span class="text-[var(--color-signal-dim)] truncate">{plate.subsystem}</span>
+      <span class="text-signal shrink-0">REAL</span>
+    </div>
+    <div class:list={['font-bold text-signal leading-tight', compact ? 'text-xs' : 'text-sm']}>
+      {plate.label}
+    </div>
+    {!compact && (
+      <p class="mt-0.5 text-xs leading-relaxed text-[var(--color-signal-body)]">
+        {plate.caption}
+      </p>
+    )}
+  </figcaption>
+</figure>
+
+<script>
+  // Idempotent global optical toggle + DOM-safe lightbox (zero innerHTML)
+  const w = window as Window & { __stolithEvidenceReady?: boolean };
+  if (!w.__stolithEvidenceReady) {
+    w.__stolithEvidenceReady = true;
+
+    let activeGroup: HTMLElement[] = [];
+    let activeIdx = 0;
+    let lastFocusTrigger: HTMLElement | null = null;
+
+    const modal = document.createElement('div');
+    modal.id = 'stolith-evidence-lightbox';
+    modal.className = 'hidden fixed inset-0 z-50 bg-void/95 border border-[var(--color-line-strong)] flex flex-col';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Evidence Screenshot Inspector');
+
+    const topBar = document.createElement('div');
+    topBar.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[var(--color-line)] font-mono text-xs uppercase tracking-[0.12em]';
+    const metaTitle = document.createElement('div');
+    metaTitle.className = 'font-bold text-signal truncate';
+    const ctrlRow = document.createElement('div');
+    ctrlRow.className = 'flex items-center gap-2';
+
+    const opticalBtn = document.createElement('button');
+    opticalBtn.type = 'button';
+    opticalBtn.className = 'stolith-btn !py-1 !px-2.5';
+    opticalBtn.textContent = 'OPTICAL:RAW';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'stolith-btn !py-1 !px-2.5';
+    prevBtn.textContent = '<-';
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'stolith-btn !py-1 !px-2.5';
+    nextBtn.textContent = '->';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'stolith-btn-primary !py-1 !px-3';
+    closeBtn.textContent = 'ESC';
+
+    ctrlRow.append(opticalBtn, prevBtn, nextBtn, closeBtn);
+    topBar.append(metaTitle, ctrlRow);
+
+    const stageWrap = document.createElement('div');
+    stageWrap.className = 'flex-1 min-h-0 flex items-center justify-center p-4 md:p-8';
+    const fullImg = document.createElement('img');
+    fullImg.className = 'evidence-img max-w-full max-h-full object-contain border border-[var(--color-line-strong)]';
+    fullImg.dataset.optical = 'raw';
+    stageWrap.appendChild(fullImg);
+
+    const footBar = document.createElement('div');
+    footBar.className = 'px-5 py-3 border-t border-[var(--color-line)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs';
+    const captionEl = document.createElement('div');
+    captionEl.className = 'text-[var(--color-signal-body)]';
+    const idxEl = document.createElement('div');
+    idxEl.className = 'text-[var(--color-signal-dim)] whitespace-nowrap';
+    footBar.append(captionEl, idxEl);
+
+    modal.append(topBar, stageWrap, footBar);
+    document.body.appendChild(modal);
+
+    const renderActive = (): void => {
+      const card = activeGroup[activeIdx];
+      if (!card) return;
+      fullImg.src = card.dataset.evidenceSrc ?? '';
+      fullImg.alt = card.dataset.evidenceLabel ?? '';
+      metaTitle.textContent = `${card.dataset.evidenceSubsystem ?? ''} // ${card.dataset.evidenceLabel ?? ''}`;
+      captionEl.textContent = card.dataset.evidenceCaption ?? '';
+      idxEl.textContent = `${activeIdx + 1} / ${activeGroup.length} · ${card.dataset.evidenceResolution ?? ''}`;
+      prevBtn.disabled = activeGroup.length <= 1;
+      nextBtn.disabled = activeGroup.length <= 1;
+    };
+
+    const closeModal = (): void => {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      fullImg.removeAttribute('src');
+      document.body.style.overflow = '';
+      window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'lightbox', paused: false } }));
+      lastFocusTrigger?.focus();
+      lastFocusTrigger = null;
+    };
+
+    const step = (delta: number): void => {
+      if (activeGroup.length <= 1) return;
+      activeIdx = (activeIdx + delta + activeGroup.length) % activeGroup.length;
+      renderActive();
+    };
+
+    opticalBtn.addEventListener('click', () => {
+      const next = fullImg.dataset.optical === 'raw' ? '1bit' : 'raw';
+      fullImg.dataset.optical = next;
+      opticalBtn.textContent = next === 'raw' ? 'OPTICAL:RAW' : 'OPTICAL:1-BIT';
+    });
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+    closeBtn.addEventListener('click', closeModal);
+    stageWrap.addEventListener('click', (ev) => {
+      if (ev.target === stageWrap) closeModal();
+    });
+
+    window.addEventListener('keydown', (ev) => {
+      if (modal.classList.contains('hidden')) return;
+      if (ev.key === 'Escape') closeModal();
+      else if (ev.key === 'ArrowLeft') step(-1);
+      else if (ev.key === 'ArrowRight') step(1);
+    });
+
+    document.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement | null;
+      if (!target) return;
+
+      const optToggle = target.closest<HTMLButtonElement>('[data-toggle-optical]');
+      if (optToggle) {
+        ev.stopPropagation();
+        const card = optToggle.closest<HTMLElement>('[data-evidence-card]');
+        const img = card?.querySelector<HTMLImageElement>('img.evidence-img');
+        if (!img) return;
+        const next = img.dataset.optical === '1bit' ? 'raw' : '1bit';
+        img.dataset.optical = next;
+        optToggle.textContent = next === 'raw' ? 'RAW' : '1-BIT';
+        return;
+      }
+
+      const openTrigger = target.closest<HTMLButtonElement>('[data-open-lightbox]');
+      if (openTrigger) {
+        const card = openTrigger.closest<HTMLElement>('[data-evidence-card]');
+        if (!card) return;
+        lastFocusTrigger = openTrigger;
+        const grp = card.dataset.evidenceGroup ?? '';
+        const safeGrp = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(grp) : grp;
+        activeGroup = Array.from(
+          document.querySelectorAll<HTMLElement>(`[data-evidence-card][data-evidence-group="${safeGrp}"]`),
+        );
+        activeIdx = Math.max(0, activeGroup.indexOf(card));
+        fullImg.dataset.optical = 'raw';
+        opticalBtn.textContent = 'OPTICAL:RAW';
+        renderActive();
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'lightbox', paused: true } }));
+        closeBtn.focus();
+      }
+    });
+  }
+</script>

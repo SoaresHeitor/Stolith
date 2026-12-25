@@ -1,0 +1,268 @@
+---
+import type { GetStaticPaths } from 'astro';
+import MonolithLayout from '../../layouts/MonolithLayout.astro';
+import SpecimenViewport from '../../components/SpecimenViewport.astro';
+import ArtifactResolver from '../../components/ArtifactResolver.astro';
+import ProvingGroundFrame from '../../components/ProvingGroundFrame.astro';
+import EvidencePlate from '../../components/EvidencePlate.astro';
+import { SOVEREIGN_SUITE } from '../../data/sovereignSuite';
+import type { StolithManifestV6 } from '../../core/manifest.schema';
+
+export const getStaticPaths: GetStaticPaths = () =>
+  SOVEREIGN_SUITE.map((node) => ({ params: { slug: node.id }, props: { node } }));
+
+interface Props { node: StolithManifestV6; }
+const { node } = Astro.props;
+---
+
+<MonolithLayout
+  title={`${node.name} // STOLITH`}
+  description={node.headline}
+  activeRoute="node"
+  activeNodeId={node.id}
+  doctrineCritical={node.doctrineCritical}
+>
+  <div class="monolith-frame" data-doctrine-critical={node.doctrineCritical ? 'true' : 'false'}>
+    <!-- BREADCRUMB BAR -->
+    <div class="px-6 md:px-10 py-3 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs uppercase tracking-[0.12em]">
+      <a href="/" class="text-[var(--color-signal-body)] hover:text-signal">&larr; Sovereign Index</a>
+      <span class="text-[var(--color-signal-dim)]">
+        {node.nodeCode} // {node.categoryLabel} // v{node.version} · {node.commitRef}
+      </span>
+    </div>
+
+    <!-- 65 / 35 ASYMMETRIC ARCHITECTURAL DOSSIER -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] items-start">
+      <!-- LEFT PRIMARY COLUMN: CLARITY -> 3D MONUMENT -> CLICKABLE LAYERS -> PROVING GROUND -->
+      <div class="border-b lg:border-b-0 lg:border-r border-[var(--color-line)]">
+        <section class="p-8 md:p-10 border-b border-[var(--color-line)]">
+          <div class="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em]">
+            <span class="px-2 py-0.5 bg-signal text-void font-bold">{node.nodeCode} · {node.stratum}</span>
+            {node.platforms.map((p) => (
+              <span class="px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-signal-dim)]">{p}</span>
+            ))}
+            {node.doctrineCritical && (
+              <span class="px-2 py-0.5 border border-critical text-critical font-bold">3-COLOR DOCTRINE LOCK</span>
+            )}
+          </div>
+
+          <h1 class="mt-5 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">{node.name}</h1>
+          <p class="mt-4 text-base md:text-lg leading-relaxed text-[var(--color-signal-body)]">{node.headline}</p>
+          <p class="mt-3 text-sm leading-relaxed text-[var(--color-signal-dim)]">{node.overview}</p>
+
+          <ul class="mt-6 flex flex-wrap gap-2 font-mono text-[11px]">
+            {node.proofMetrics.map((m) => (
+              <li class="px-2.5 py-1 border border-[var(--color-line-strong)] text-signal">{m}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="p-6 md:p-8 border-b border-[var(--color-line)]">
+          <SpecimenViewport
+            title={`${node.nodeCode} // ${node.spatial3d.monumentTitle}`}
+            nodeId={node.id}
+            slices={node.spatial3d.slices}
+            geometryId={node.spatial3d.geometryId}
+            defaultKernel={node.spatial3d.defaultKernel}
+            doctrineCritical={node.doctrineCritical}
+            syncUrl={true}
+          />
+        </section>
+
+        <!-- CLICKABLE ARCHITECTURE LAYERS (DRIVES 3D LASER CUT PLANE DIRECTLY) -->
+        <section class="p-8 md:p-10 border-b border-[var(--color-line)]">
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal">
+              Architecture Layers
+            </h2>
+            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]">
+              Click any layer to dissect 3D monument
+            </span>
+          </div>
+          <div class="border-t border-l border-[var(--color-line)] grid grid-cols-1 md:grid-cols-2">
+            {node.spatial3d.slices.map((s) => (
+              <button
+                type="button"
+                id={s.docAnchor.slice(1)}
+                data-slice-jump={s.normalizedHeight}
+                class="text-left p-5 border-r border-b border-[var(--color-line)] hover:bg-[var(--color-surface)] hover:border-signal cursor-pointer transition-colors"
+              >
+                <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em]">
+                  <span class="text-critical font-bold">0{s.index}</span>
+                  <span class="text-[var(--color-signal-dim)]">H = {s.normalizedHeight.toFixed(2)}</span>
+                </div>
+                <div class="mt-2 text-base font-bold text-signal">{s.designation}</div>
+                <div class="mt-1 font-mono text-xs text-[var(--color-signal-dim)]">{s.subsystem}</div>
+                <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">{s.summary}</p>
+                {s.invariants.length > 0 && (
+                  <div class="mt-3 flex flex-wrap gap-1 font-mono text-[10px] text-[var(--color-signal-dim)]">
+                    {s.invariants.map((inv) => (
+                      <span class="px-1.5 py-0.5 border border-[var(--color-line)]">{inv}</span>
+                    ))}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <!-- VERIFIED RUNTIME EVIDENCE GALLERY -->
+        <section id="evidence" class="p-8 md:p-10 border-b border-[var(--color-line)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal">
+              Verified Runtime Evidence ({node.evidence.length})
+            </h2>
+            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]">
+              Real captures from commit {node.commitRef} · Toggle 1-Bit / Raw or click to zoom
+            </span>
+          </div>
+          <div
+            class:list={[
+              'grid gap-4',
+              node.evidence.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2',
+            ]}
+          >
+            {node.evidence.map((plate, pIdx) => (
+              <EvidencePlate
+                plate={plate}
+                index={pIdx}
+                group={`dossier-${node.id}`}
+              />
+            ))}
+          </div>
+        </section>
+
+        <!-- LIVE OFFLINE PROVING GROUND -->
+        {node.provingGround.enabled && node.provingGround.engineType !== 'none' && (
+          <section id="proving-ground" class="p-8 md:p-10 border-b border-[var(--color-line)]">
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-2">
+              Interactive Offline Simulation
+            </h2>
+            {node.provingGround.caption && (
+              <p class="text-sm text-[var(--color-signal-body)] mb-4">{node.provingGround.caption}</p>
+            )}
+            <ProvingGroundFrame nodeId={node.id} engineType={node.provingGround.engineType} />
+          </section>
+        )}
+
+        <!-- TECHNOLOGY STACK -->
+        <section class="p-8 md:p-10">
+          <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-4">
+            Technology Stack
+          </h2>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            {node.stack.map((tech) => (
+              <span class="px-3 py-1.5 border border-[var(--color-line)] text-[var(--color-signal-body)]">{tech}</span>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT STICKY ACCESS & SPEC RAIL -->
+      <aside class="lg:sticky lg:top-0 bg-[var(--color-surface)]">
+        <div class="p-6 md:p-8 border-b border-[var(--color-line)]">
+          <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">
+            ACCESS POSTURE · v{node.version}
+          </div>
+
+          {node.liveDeploymentUrl ? (
+            <a
+              href={node.liveDeploymentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-4 w-full stolith-btn-primary"
+            >
+              Open Live Deployment &nearr;
+            </a>
+          ) : (
+            <div class="mt-4 p-4 border border-[var(--color-line-strong)] bg-void font-mono text-[11px] uppercase tracking-[0.12em]">
+              <div class="font-bold text-signal">PRIVATE REPOSITORY // CLEARANCE REQUIRED</div>
+              <div class="mt-1 text-[10px] text-[var(--color-signal-dim)]">
+                Source code is maintained inside a private local forge.
+              </div>
+            </div>
+          )}
+
+          {node.artifacts.length > 0 && (
+            <div class="mt-5 space-y-2.5 font-mono text-xs">
+              {node.artifacts.map((art) => (
+                <a
+                  href={art.href}
+                  target={art.href.startsWith('http') ? '_blank' : undefined}
+                  rel={art.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  class="flex items-center justify-between gap-2 p-3 border border-[var(--color-line)] hover:border-signal hover:bg-void transition-colors"
+                >
+                  <div>
+                    <div class="font-bold text-signal">{art.label}</div>
+                    <div class="text-[11px] text-[var(--color-signal-dim)]">{art.filename} · {art.kind}</div>
+                  </div>
+                  <span class="text-signal">&nearr;</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div class="p-6 md:p-8 border-b border-[var(--color-line)] font-mono text-xs">
+          <div class="text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] mb-3">
+            VERIFIED REFERENCES
+          </div>
+          <ul class="space-y-2">
+            {node.liveDeploymentUrl && (
+              <li><a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">&nearr; Live Web Deployment</a></li>
+            )}
+            {node.publicRepositoryUrl && (
+              <li><a href={node.publicRepositoryUrl} target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">&nearr; Public Repository</a></li>
+            )}
+            {node.provingGround.enabled && (
+              <li><a href="#proving-ground" class="text-signal hover:underline">&darr; Offline Simulation</a></li>
+            )}
+            <li><a href={`/node/${node.id}.json`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline">&darr; Machine Contract (.json)</a></li>
+            <li><a href={`/vault?nodes=${node.id}#composer`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline">&rarr; Export Spec Pack (ZIP)</a></li>
+          </ul>
+        </div>
+
+        <div class="p-6 md:p-8 border-b border-[var(--color-line)]">
+          <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] mb-3">
+            LOCAL FORGE BUILD COMMANDS
+          </div>
+          <div class="space-y-3">
+            {node.localBuildCommands.map((c) => (
+              <div class="border border-[var(--color-line)] bg-void">
+                <div class="px-3 py-1.5 border-b border-[var(--color-line)] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em]">
+                  <span class="text-[var(--color-signal-dim)]">{c.label}</span>
+                  <button type="button" data-copy-cmd={c.command} class="text-signal hover:text-critical cursor-pointer font-bold">
+                    COPY
+                  </button>
+                </div>
+                <pre class="p-3 overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)]"><code>{c.command}</code></pre>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="p-6 md:p-8">
+          <ArtifactResolver label="LOCAL SHA-256 FILE CHECK" />
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('button[data-slice-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const height = Number(btn.dataset.sliceJump ?? '1');
+        window.dispatchEvent(new CustomEvent('stolith:morph-specimen', { detail: { sliceY: height } }));
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('button[data-copy-cmd]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const cmd = btn.dataset.copyCmd ?? '';
+        await navigator.clipboard.writeText(cmd);
+        btn.textContent = 'COPIED';
+        setTimeout(() => { btn.textContent = 'COPY'; }, 1400);
+      });
+    });
+  </script>
+</MonolithLayout>
