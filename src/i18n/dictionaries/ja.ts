@@ -41,6 +41,7 @@ export const ja: TranslationDict = {
   'dv.zeroBytes': '送信 0 BYTE',
   'dv.prompt': 'ファイルをドロップまたは選択してSHA-256を計算',
   'dv.note': 'ブラウザ内のWeb CryptoでローカルにSHA-256を計算します',
+  'dv.sealedNote': 'マニフェストの封印済みSHA-256ダイジェストとローカル照合します',
 
   'vp.subtitle': 'ドラッグで回転 · 赤色レーザーを動かして内部構造を確認',
   'vp.sliceLaser': '切断レーザー',

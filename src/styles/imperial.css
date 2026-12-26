@@ -43,7 +43,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     color-scheme: dark;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   .font-mono, code, pre, kbd, samp {

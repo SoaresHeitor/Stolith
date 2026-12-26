@@ -88,18 +88,25 @@ export function searchSemanticIndex(
   query: string,
   limit = 10,
 ): SemanticIndexEntry[] {
-  const trimmed = query.trim().toLowerCase();
-  if (!trimmed) {
+  const cleaned = query.trim().replace(/^\/+/, '').toLowerCase();
+  if (!cleaned) {
     return index.entries.slice(0, limit);
   }
 
-  const queryVec = encodeQuantizedVector(trimmed, index.dim);
+  const queryVec = encodeQuantizedVector(cleaned, index.dim);
   const scored = index.entries.map((entry) => {
-    const haystack = `${entry.id} ${entry.title} ${entry.subtitle}`.toLowerCase();
-    const lexicalBoost = haystack.includes(trimmed) ? 0.65 : 0;
-    const prefixBoost = entry.title.toLowerCase().startsWith(trimmed) ? 0.35 : 0;
+    const titleLower = entry.title.toLowerCase();
+    const idLower = entry.id.toLowerCase();
+    const subLower = entry.subtitle.toLowerCase();
+    const titleMatch = titleLower.includes(cleaned);
+    const idMatch = idLower.includes(cleaned);
+    const titleBoost = titleMatch ? 1.25 : 0;
+    const prefixBoost = titleLower.startsWith(cleaned) ? 0.35 : 0;
+    const idBoost = idMatch ? 0.85 : 0;
+    const subBoost = subLower.includes(cleaned) ? 0.30 : 0;
+    const nodePriority = entry.kind === 'node' && (titleMatch || idMatch) ? 0.55 : 0;
     const vecScore = cosineSimilarityInt8(queryVec, entry.vec);
-    return { entry, score: vecScore + lexicalBoost + prefixBoost };
+    return { entry, score: vecScore + titleBoost + prefixBoost + idBoost + subBoost + nodePriority };
   });
 
   scored.sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title));

@@ -299,7 +299,11 @@ export function initWebGL2Fallback(
       yaw.target = yaw.val;
       yaw.vel = 0;
     } else {
-      if (autoOrbit) yaw.target += ORBIT_RAD_PER_SEC * dt;
+      if (autoOrbit) {
+        const orbitStep = ORBIT_RAD_PER_SEC * dt;
+        yaw.val += orbitStep;
+        yaw.target += orbitStep;
+      }
       movingYaw = stepSpring(yaw, dt, 140);
     }
 

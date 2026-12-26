@@ -96,7 +96,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
     </div>
 
     <!-- Minimal Floating Bottom-Right Shader & Telemetry HUD -->
-    <div class="fixed bottom-4 right-4 z-30 hidden sm:flex items-center gap-0 border border-[var(--color-line-strong)] bg-void font-mono text-[10px] tracking-[0.12em] uppercase">
+    <div data-exhibition-hud class="fixed bottom-4 right-4 z-30 hidden sm:flex items-center gap-0 border border-[var(--color-line-strong)] bg-void font-mono text-[10px] tracking-[0.12em] uppercase transition-opacity duration-150">
       <span class="px-2.5 py-1.5 border-r border-[var(--color-line)] text-[var(--color-signal-dim)] max-w-[200px] truncate" data-specimen-title>{title}</span>
       <span data-render-tier class="px-2 py-1.5 border-r border-[var(--color-line)] text-signal">TIER-2:SVG</span>
       <span data-fps-status class="px-2 py-1.5 border-r border-[var(--color-line)] text-[var(--color-signal-dim)] w-[74px] text-center">0 FPS</span>
@@ -105,7 +105,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
         data-orbit-toggle
         aria-pressed={initialAutoOrbit ? 'true' : 'false'}
         class:list={[
-          'px-2.5 py-1.5 border-r border-[var(--color-line)] cursor-pointer transition-colors',
+          'px-2.5 py-1.5 border-r-2 border-void cursor-pointer transition-colors',
           initialAutoOrbit ? 'bg-signal text-void font-bold' : 'text-[var(--color-signal-body)] hover:bg-signal hover:text-void',
         ]}
       >
@@ -161,7 +161,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
     <div class:list={['relative w-full bg-void overflow-hidden border-b border-[var(--color-line)]', heightClass]} data-stage>
       <canvas class="hidden w-full h-full block cursor-grab active:cursor-grabbing" data-gpu-canvas></canvas>
       <div class="w-full h-full" data-svg-fallback set:html={fallbackSvg} />
-      <div class="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]" data-i18n="vp.subtitle">
+      <div class="pointer-events-none absolute bottom-3 left-3 px-2 py-0.5 bg-void/90 border border-[var(--color-line)] font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]" data-i18n="vp.subtitle">
         {subtitle}
       </div>
     </div>
@@ -585,10 +585,26 @@ const treeRows = flattenSpatialTree(effectiveTree);
         { signal: ac.signal },
       );
 
+      const footerEl = isExhibition ? document.querySelector('footer') : null;
+      const exhHud = isExhibition ? root.querySelector<HTMLElement>('[data-exhibition-hud]') : null;
+      let footerIo: IntersectionObserver | null = null;
+      if (footerEl && exhHud && typeof IntersectionObserver !== 'undefined') {
+        footerIo = new IntersectionObserver(
+          (entries) => {
+            const visible = Boolean(entries[0]?.isIntersecting);
+            exhHud.classList.toggle('opacity-0', visible);
+            exhHud.classList.toggle('pointer-events-none', visible);
+          },
+          { threshold: 0.05 },
+        );
+        footerIo.observe(footerEl);
+      }
+
       window.addEventListener(
         'pagehide',
         () => {
           ro.disconnect();
+          footerIo?.disconnect();
           ac.abort();
           worker?.terminate();
           glCtrl?.destroy();

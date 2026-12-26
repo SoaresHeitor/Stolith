@@ -31,11 +31,11 @@ const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
     <div class="font-mono text-xs font-bold tracking-[0.12em] uppercase" data-i18n="dv.prompt">
       Drop file or click to compute SHA-256
     </div>
-    <div class="mt-1.5 font-mono text-[10px] text-[var(--color-signal-dim)]" data-i18n={!expectedSha256 && knownDigests.length === 0 ? 'dv.note' : undefined}>
+    <div class="mt-1.5 font-mono text-[10px] text-[var(--color-signal-dim)] break-all" data-i18n={expectedSha256 ? undefined : knownDigests.length > 0 ? 'dv.sealedNote' : 'dv.note'}>
       {expectedSha256
         ? `TARGET: ${expectedSha256}`
         : knownDigests.length > 0
-          ? `Checks against ${knownDigests.length} sealed manifest digest(s)`
+          ? 'Verifies against sealed manifest SHA-256 digests in browser memory'
           : 'Computes local Web Crypto SHA-256 digest in browser memory'}
     </div>
   </label>

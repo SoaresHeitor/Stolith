@@ -41,6 +41,7 @@ export const fr: TranslationDict = {
   'dv.zeroBytes': '0 OCTET ENVOYÉ',
   'dv.prompt': 'Déposez un fichier ou cliquez pour calculer SHA-256',
   'dv.note': 'Calcule le condensat SHA-256 via Web Crypto en mémoire locale',
+  'dv.sealedNote': 'Vérifie localement les empreintes SHA-256 scellées du manifeste',
 
   'vp.subtitle': 'Glisser pour orbiter · Déplacer le laser rouge pour inspecter l’architecture',
   'vp.sliceLaser': 'LASER DE COUPE',

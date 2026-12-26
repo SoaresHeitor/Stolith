@@ -248,7 +248,10 @@ function renderFrame(now: number): void {
     yaw.vel = 0;
   } else {
     if (autoOrbit && !inArrival) {
-      yaw.target += ORBIT_RAD_PER_SEC * dt;
+      // Shift both val and target together so passive orbit never creates permanent spring tracking lag
+      const orbitStep = ORBIT_RAD_PER_SEC * dt;
+      yaw.val += orbitStep;
+      yaw.target += orbitStep;
     }
     movingYaw = stepSpring(yaw, dt, inArrival ? 36 : 140);
   }
@@ -386,15 +389,29 @@ async function initWebGPU(canvas: OffscreenCanvas): Promise<void> {
   const lithModule = device.createShaderModule({ code: lithSlicerWgsl });
   const asciiModule = device.createShaderModule({ code: sobelAsciiWgsl });
 
+  // Explicit shared bind group layout so pass1BindGroup is 100% valid across BOTH pass1Pipeline and pass1OffscreenPipeline (fixes Firefox & Chromium ASCII mode)
+  const pass1BindGroupLayout = device.createBindGroupLayout({
+    entries: [
+      {
+        binding: 0,
+        visibility: GPUShaderStage.FRAGMENT,
+        buffer: { type: 'uniform' },
+      },
+    ],
+  });
+  const pass1PipelineLayout = device.createPipelineLayout({
+    bindGroupLayouts: [pass1BindGroupLayout],
+  });
+
   pass1Pipeline = device.createRenderPipeline({
-    layout: 'auto',
+    layout: pass1PipelineLayout,
     vertex: { module: lithModule, entryPoint: 'vs_main' },
     fragment: { module: lithModule, entryPoint: 'fs_main', targets: [{ format: canvasFormat }] },
     primitive: { topology: 'triangle-list' },
   });
 
   pass1OffscreenPipeline = device.createRenderPipeline({
-    layout: 'auto',
+    layout: pass1PipelineLayout,
     vertex: { module: lithModule, entryPoint: 'vs_main' },
     fragment: { module: lithModule, entryPoint: 'fs_main', targets: [{ format: 'rgba8unorm' }] },
     primitive: { topology: 'triangle-list' },
@@ -406,7 +423,7 @@ async function initWebGPU(canvas: OffscreenCanvas): Promise<void> {
   });
 
   pass1BindGroup = device.createBindGroup({
-    layout: pass1Pipeline.getBindGroupLayout(0),
+    layout: pass1BindGroupLayout,
     entries: [{ binding: 0, resource: { buffer: pass1UniformBuffer } }],
   });
 

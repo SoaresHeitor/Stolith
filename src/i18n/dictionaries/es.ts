@@ -41,6 +41,7 @@ export const es: TranslationDict = {
   'dv.zeroBytes': '0 BYTES ENVIADOS',
   'dv.prompt': 'Suelta un archivo o haz clic para calcular SHA-256',
   'dv.note': 'Calcula el hash SHA-256 mediante Web Crypto en la memoria local del navegador',
+  'dv.sealedNote': 'Verifica localmente contra los digests SHA-256 sellados del manifiesto',
 
   'vp.subtitle': 'Arrastra para orbitar · Desliza el láser rojo para inspeccionar la arquitectura',
   'vp.sliceLaser': 'LÁSER DE CORTE',

@@ -93,6 +93,8 @@ describe('STOLITH v6.0 Spatial Degradation Ladder & 4 Bespoke Monuments', () => 
 
     expect(workerSrc).toContain('lith_slicer.wgsl');
     expect(workerSrc).toContain('sobel_ascii.wgsl');
+    expect(workerSrc).toContain('createBindGroupLayout');
+    expect(workerSrc).toContain('createPipelineLayout');
     expect(workerSrc).toContain('ARRIVAL_DURATION_MS = 1600');
     expect(workerSrc).toContain('PASSIVE_ORBIT_INTERVAL_MS');
     expect(workerSrc).toContain('./springMath');

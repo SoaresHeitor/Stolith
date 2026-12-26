@@ -78,6 +78,40 @@ describe('STOLITH v6.0 Core Modules', () => {
     };
     const hits = searchSemanticIndex(doc, 'karplus guitar');
     expect(hits[0]?.id).toBe('n1');
+
+    // Exact system title & slash-prefixed queries rank node above generic routes mentioning it
+    const slashDoc: SemanticIndexDocument = {
+      schemaVersion: '6.0',
+      dim: 32,
+      entries: [
+        {
+          id: 'route-index',
+          kind: 'route',
+          title: 'INDEX',
+          subtitle: 'home overview demiarch erudia agon kithord monuments',
+          href: '/',
+          vec: encodeQuantizedVector('INDEX home overview demiarch erudia agon kithord monuments', 32),
+        },
+        {
+          id: 'node-kithord-v2',
+          kind: 'node',
+          title: 'RANK-04 Kithord v14.0',
+          subtitle: 'WebGPU 3D Guitar Studio & Audio DSP',
+          href: '/node/kithord-v2',
+          vec: encodeQuantizedVector('node-kithord-v2 RANK-04 Kithord v14.0 WebGPU Guitar', 32),
+        },
+        {
+          id: 'node-demiarch-native',
+          kind: 'node',
+          title: 'RANK-01 DemiarchNative',
+          subtitle: 'Native Spatial OS & Real-Time 3D Shell',
+          href: '/node/demiarch-native',
+          vec: encodeQuantizedVector('node-demiarch-native RANK-01 DemiarchNative Spatial OS', 32),
+        },
+      ],
+    };
+    expect(searchSemanticIndex(slashDoc, 'kithord', 3)[0]?.id).toBe('node-kithord-v2');
+    expect(searchSemanticIndex(slashDoc, '/demiarch', 3)[0]?.id).toBe('node-demiarch-native');
   });
 
   it('stackComposer builds honest Architecture Brief and offline Stored-ZIP with zero fake git clone', async () => {

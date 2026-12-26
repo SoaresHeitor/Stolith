@@ -175,7 +175,7 @@ const osFilters = [
 
     <!-- DYNAMIC ?nodes= SPEC-PACK COMPOSER (ZERO-SERVER BRIEF & STORED-ZIP) -->
     <section id="composer" class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] border-b border-[var(--color-line)]">
-      <div class="p-8 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--color-line)]">
+      <div class="min-w-0 p-8 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--color-line)]">
         <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]" data-i18n="vlt.compEyebrow">
           ZERO-SERVER SPEC-PACK COMPOSER (?nodes=a,b)
         </div>
@@ -197,10 +197,10 @@ const osFilters = [
           <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" id="composer-status">0 system(s) selected</span>
         </div>
 
-        <pre class="mt-5 p-4 border border-[var(--color-line)] bg-[var(--color-surface)] overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)] max-h-[260px]"><code id="composer-brief-preview" data-i18n="vlt.previewEmpty">Select at least one system above to generate ARCHITECTURE_BRIEF.md</code></pre>
+        <pre class="mt-5 p-4 border border-[var(--color-line)] bg-[var(--color-surface)] max-w-full overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)] max-h-[260px]"><code id="composer-brief-preview">Select at least one system above to generate ARCHITECTURE_BRIEF.md</code></pre>
       </div>
 
-      <div class="p-8 md:p-10 flex flex-col justify-between gap-6">
+      <div class="min-w-0 p-8 md:p-10 flex flex-col justify-between gap-6">
         <ArtifactResolver label="ZERO-UPLOAD SHA-256 DROP VERIFIER" />
 
         <div class="border border-[var(--color-line)] p-5 bg-[var(--color-surface)]">
@@ -378,11 +378,13 @@ const osFilters = [
     boxes.forEach((b) => { b.checked = initialIds.includes(b.value); });
     updateSelectedStatus(allNodes.filter((n) => initialIds.includes(n.id)).length);
     window.addEventListener('stolith:lang-change', () => {
-      updateSelectedStatus(allNodes.filter((n) => getSelectedIds().includes(n.id)).length);
+      const ids = getSelectedIds();
+      updateSelectedStatus(allNodes.filter((n) => ids.includes(n.id)).length);
+      if (ids.length === 0 && preview) {
+        preview.textContent = tClient('vlt.previewEmpty', 'Select at least one system above to generate ARCHITECTURE_BRIEF.md');
+      }
     });
-    if (paramNodes.length > 0) {
-      void applySelection(paramNodes, false);
-    }
+    void applySelection(initialIds, false);
 
     copyBtn?.addEventListener('click', async () => {
       const selected = allNodes.filter((n) => getSelectedIds().includes(n.id));

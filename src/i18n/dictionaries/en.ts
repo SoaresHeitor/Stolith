@@ -45,6 +45,7 @@ export const en = {
   'dv.zeroBytes': '0 BYTES UPLOADED',
   'dv.prompt': 'Drop file or click to compute SHA-256',
   'dv.note': 'Computes local Web Crypto SHA-256 digest in browser memory',
+  'dv.sealedNote': 'Verifies against sealed manifest SHA-256 digests in browser memory',
 
   // SPECIMEN VIEWPORT
   'vp.subtitle': 'Drag to orbit · Slide red laser to inspect internal architecture',
