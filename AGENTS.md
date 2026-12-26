@@ -3,10 +3,10 @@
 100% static, local-first, zero-server Swiss-Brutalist architectural showcase and bespoke 1-Bit WebGPU 3D monument registry for **Heitor Soares Silva**.
 
 ## Sovereign Hierarchy (Exact Order)
-1. **RANK 01 // DEMIARCH NATIVE v33.0** (`demiarch-native`) - Apex Flagship · C++20 / Direct3D 11 Visual Engine & Rust Compositor (`demiarch_compositor.dll`)
+1. **RANK 01 // DEMIARCH NATIVE v33.0** (`demiarch-native`) - Apex Flagship · Native Spatial OS & Multi-API Visual Engine
 2. **RANK 02 // ERUDIA OS** (`erudia-os`) - Bedrock · Live AI Learning Subsystem (`https://erudia.vercel.app`) · 3-Color Doctrine Lock
-3. **RANK 03 // AGON v2.0** (`agon-v2`) - Bedrock · 7-Daemon Native Rust Focus Substrate (Tauri v2 Linux/Android) · 3-Color Doctrine Lock
-4. **RANK 04 // KITHORD v14.0** (`kithord-v2`) - Studio · Live WebGPU/TSL Sobel-ASCII & 48-Voice Coupled Karplus-Strong AudioWorklet DSP (`https://kithord.vercel.app`)
+3. **RANK 03 // AGON v2.0** (`agon-v2`) - Bedrock · Native Rust Cognitive Conditioning Node · 3-Color Doctrine Lock
+4. **RANK 04 // KITHORD v14.0** (`kithord-v2`) - Studio · Live WebGPU 3D Guitar Studio & Audio DSP (`https://kithord.vercel.app`)
 
 Contact: `Heitor Soares Silva` (`system.erudia@gmail.com`). All rights reserved.
 

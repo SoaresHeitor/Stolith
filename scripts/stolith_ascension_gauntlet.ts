@@ -21,6 +21,15 @@ const FORBIDDEN_PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
   { label: 'AI_SLOP_OR_FICTIONAL_REPO', regex: /Precision Systems,\s*Engines|ioi-crucible|Crucible-Archive|Unsealed \(upstream\)/g },
 ];
 
+// STOLITH IP PROTECTION: Secrets, filenames, build pipelines, seals, and internal hashes that MUST NEVER enter public/ or dist/.
+const FORBIDDEN_PUBLIC_IP_LEAKS: ReadonlyArray<{ label: string; regex: RegExp }> = [
+  { label: 'INTERNAL_SOURCE_FILENAME', regex: /\b(NeuralCore\.tsx|sentinelEyeRenderer\.ts|aegis\.rs|ulysses\.rs|watchdog\.rs|omni\.rs|chronos\.rs|forensics\.rs|event_coalescer\.rs|demiarch_compositor\.dll|kithord_dsp\.wasm|kithord_amt\.wasm|native_ascension_gauntlet\.ts|Demiarch_substrate\/Cargo\.toml|rust\/Cargo\.toml)\b/g },
+  { label: 'INTERNAL_BUILD_COMMAND', regex: /(cargo build --manifest-path|npm run tauri:android:build|npm run tauri build|pnpm run build:wasm|cd Erudia &&|cd AGON &&|cd Kithord &&)/g },
+  { label: 'INTERNAL_SECRET_CONSTANT_OR_SEAL', regex: /\b(SEA_LEVEL\s*=\s*38|I ACCEPT THE ARCHITECTURE|contract_submitted|safe_ffi!|ManuallyDrop|oracle-analysis|path-split|PRD-5\.0 Chameleon)\b/g },
+  { label: 'INTERNAL_COMMIT_REF_LEAK', regex: /\b(1b2a681|6786ff2|1d906c3|30767cc3)\b/g },
+  { label: 'PRIVATE_LOCAL_BUILD_FIELD_LEAK', regex: /"localBuildCommands"\s*:|"commitRef"\s*:/g },
+];
+
 function walkFiles(dir: string, exts: Set<string>, out: string[] = []): string[] {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -122,9 +131,29 @@ async function runGauntlet(): Promise<void> {
     if (!code.includes('@vertex') || !code.includes('@fragment')) failures.push(`[TIER-2 FRACTURE] Incomplete entrypoints in ${base}`);
   }
 
+  // IP PROTECTION AUDIT: ensure zero proprietary internals leak into public/ artifacts
+  for (const pubFile of walkFiles(path.resolve('public'), new Set(['.json', '.txt', '.js', '.html']))) {
+    const content = fs.readFileSync(pubFile, 'utf8');
+    for (const rule of FORBIDDEN_PUBLIC_IP_LEAKS) {
+      if (rule.regex.test(content)) {
+        failures.push(`[IP-LEAK FRACTURE] ${rule.label} in ${path.relative(process.cwd(), pubFile)}`);
+      }
+      rule.regex.lastIndex = 0;
+    }
+  }
+
   // TIER 3: PER-ROUTE INITIAL JS CEILING (< 12KB GZIP) & ZERO BROKEN INTERNAL LINKS IN DIST/
   const distDir = path.resolve('dist');
   if (fs.existsSync(distDir)) {
+    for (const distTextFile of walkFiles(distDir, new Set(['.html', '.json', '.txt']))) {
+      const content = fs.readFileSync(distTextFile, 'utf8');
+      for (const rule of FORBIDDEN_PUBLIC_IP_LEAKS) {
+        if (rule.regex.test(content)) {
+          failures.push(`[IP-LEAK FRACTURE] ${rule.label} in ${path.relative(process.cwd(), distTextFile)}`);
+        }
+        rule.regex.lastIndex = 0;
+      }
+    }
     const gzipCache = new Map<string, number>();
     const gzipOf = (absPath: string): number => {
       const hit = gzipCache.get(absPath);

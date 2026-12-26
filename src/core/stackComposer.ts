@@ -1,8 +1,15 @@
 import type { StolithManifestV6 } from './manifest.schema';
+import { toPublicManifest, type PublicStolithManifest } from './publicManifest';
 
 export interface StackBundleEntry {
   name: string;
   content: string;
+}
+
+type ExportableManifest = StolithManifestV6 | PublicStolithManifest;
+
+function sanitizeForExport(node: ExportableManifest): PublicStolithManifest {
+  return 'disclosureLevel' in node ? node : toPublicManifest(node);
 }
 
 const CRC_TABLE = (() => {
@@ -38,22 +45,24 @@ interface ZipRecord {
 }
 
 /**
- * Generates an honest, zero-fabrication Architecture Specification Brief for
- * the selected STOLITH v6.0 systems. ZERO fake git clone commands for private vaults.
+ * Generates an honest, zero-fabrication, IP-redacted Architecture Specification Brief for
+ * the selected STOLITH v6.0 systems. Strips internal commit hashes, repo paths, and build pipelines.
  */
-export function buildArchitectureBrief(nodes: readonly StolithManifestV6[]): string {
+export function buildArchitectureBrief(nodes: readonly ExportableManifest[]): string {
   const lines: string[] = [
     '# STOLITH v6.0 - Local Architecture Specification Brief',
-    '# Zero-server local dossier export. Private repositories require clearance.',
+    '# Zero-server local dossier export. Proprietary internals & build pipelines withheld.',
     '',
   ];
 
-  for (const n of nodes) {
+  for (const raw of nodes) {
+    const n = sanitizeForExport(raw);
     lines.push(`## ${n.nodeCode} // ${n.name} (v${n.version})`);
     lines.push(`- Stratum: ${n.stratum.toUpperCase()} | Category: ${n.categoryLabel}`);
     lines.push(
       `- Access: ${n.repositoryVisibility === 'PRIVATE_VAULT' ? 'PRIVATE REPOSITORY // CLEARANCE REQUIRED' : 'PUBLIC'}`,
     );
+    lines.push(`- Disclosure: ${n.disclosureLevel}`);
     if (n.liveDeploymentUrl) {
       lines.push(`- Live Deployment: ${n.liveDeploymentUrl}`);
     }
@@ -63,10 +72,7 @@ export function buildArchitectureBrief(nodes: readonly StolithManifestV6[]): str
     lines.push(`- Summary: ${n.headline}`);
     lines.push(`- Stack: ${n.stack.join(', ')}`);
     lines.push(`- Monument: ${n.spatial3d.monumentTitle}`);
-    lines.push('- Local Forge Build Commands:');
-    for (const c of n.localBuildCommands) {
-      lines.push(`  - ${c.label}: \`${c.command}\``);
-    }
+    lines.push('- Source & Build Pipeline: Withheld (Private Vault / IP Protection)');
     const staged = n.artifacts.filter((a) => a.kind === 'LOCAL_STAGED_BINARY');
     if (staged.length > 0) {
       lines.push('- Staged Local Binaries:');
@@ -76,7 +82,7 @@ export function buildArchitectureBrief(nodes: readonly StolithManifestV6[]): str
         );
       }
     }
-    lines.push('- Architecture Slices:');
+    lines.push('- High-Level Capabilities:');
     for (const s of n.spatial3d.slices) {
       lines.push(`  - [0${s.index}] H=${s.normalizedHeight.toFixed(2)} ${s.designation} - ${s.subsystem}`);
     }
@@ -88,23 +94,24 @@ export function buildArchitectureBrief(nodes: readonly StolithManifestV6[]): str
 
 /**
  * STOLITH v6.0: 100% client-side Stored-ZIP builder.
- * Packages Architecture Brief, validated JSON manifests, and SHA256SUMS.txt locally
- * with zero network calls and zero fabricated clone scripts.
+ * Packages IP-redacted Architecture Brief, public JSON manifests, and SHA256SUMS.txt locally
+ * with zero network calls, zero internal paths, and zero fabricated clone scripts.
  */
 export async function composeLocalStackZip(
-  nodes: readonly StolithManifestV6[],
+  nodes: readonly ExportableManifest[],
 ): Promise<Blob> {
+  const safeNodes = nodes.map(sanitizeForExport);
   const encoder = new TextEncoder();
   const entriesToPack: StackBundleEntry[] = [
     {
       name: 'ARCHITECTURE_BRIEF.md',
-      content: `${buildArchitectureBrief(nodes)}\n`,
+      content: `${buildArchitectureBrief(safeNodes)}\n`,
     },
     {
       name: 'manifest-bundle.json',
-      content: `${JSON.stringify({ schemaVersion: '6.0', nodes }, null, 2)}\n`,
+      content: `${JSON.stringify({ schemaVersion: '6.0', disclosureLevel: 'PUBLIC_REDACTED', nodes: safeNodes }, null, 2)}\n`,
     },
-    ...nodes.map((n) => ({
+    ...safeNodes.map((n) => ({
       name: `manifests/${n.id}.json`,
       content: `${JSON.stringify(n, null, 2)}\n`,
     })),

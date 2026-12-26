@@ -35,21 +35,22 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
   title="CHAMBER // 3D Monument Explorer & Spec Matrix - STOLITH v6.0"
   description="Interactive 1-bit WebGPU 3D monument explorer and sortable specification matrix for all four sovereign systems."
   activeRoute="projects"
+  i18nTitleKey="meta.title.projects"
 >
   <div class="monolith-frame">
     <!-- HEADER & VIEW SWITCHER -->
     <section class="p-8 md:p-10 border-b border-[var(--color-line)] flex flex-wrap items-end justify-between gap-6">
       <div>
-        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]">
+        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]" data-i18n="prj.eyebrow">
           CHAMBER // BESPOKE MONUMENT EXPLORER &amp; SPECIFICATION MATRIX
         </div>
-        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">
+        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal" data-i18n="prj.title">
           3D Monuments &amp; Specs
         </h1>
-        <p class="mt-3 max-w-xl text-sm text-[var(--color-signal-body)]">
-          Inspect all four bespoke SDF monuments in real-time 1-bit WebGPU with 4-step AO and
-          hard cast shadows. Switch between Bayer, Sobel contour, and 2-pass Bitmask ASCII shaders,
-          or compare systems in the sortable matrix.
+        <p class="mt-3 max-w-xl text-sm text-[var(--color-signal-body)]" data-i18n="prj.body">
+          Inspect all four bespoke SDF monuments in real-time 1-bit WebGPU with AO and hard cast
+          shadows. Switch between Bayer, Sobel contour, and 2-pass ASCII shaders, or compare
+          systems in the sortable matrix.
         </p>
       </div>
 
@@ -59,6 +60,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
           role="tab"
           aria-selected="true"
           data-view-tab="chamber"
+          data-i18n="prj.tabChamber"
           class="px-5 py-2.5 uppercase tracking-[0.12em] bg-signal text-void font-bold border-r border-[var(--color-line-strong)] cursor-pointer"
         >
           3D Chamber
@@ -68,6 +70,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
           role="tab"
           aria-selected="false"
           data-view-tab="matrix"
+          data-i18n="prj.tabMatrix"
           class="px-5 py-2.5 uppercase tracking-[0.12em] text-[var(--color-signal-body)] hover:bg-signal hover:text-void cursor-pointer"
         >
           Spec Matrix
@@ -79,7 +82,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
     <section id="view-chamber" class="grid grid-cols-1 lg:grid-cols-[340px_1fr] border-b border-[var(--color-line)]">
       <aside class="border-b lg:border-b-0 lg:border-r border-[var(--color-line)] bg-[var(--color-surface)]">
         <div class="px-5 py-3 border-b border-[var(--color-line)] font-mono text-[10px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
-          Select Monument ({SOVEREIGN_SUITE.length})
+          <span data-i18n="prj.selectMonument">Select Monument</span> ({SOVEREIGN_SUITE.length})
         </div>
         <div class="divide-y divide-[var(--color-line)]" id="specimen-selector">
           {SOVEREIGN_SUITE.map((node) => {
@@ -100,7 +103,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
                   <span class="font-bold">v{node.version}</span>
                 </div>
                 <div class="mt-1.5 text-base font-bold">{node.name}</div>
-                <div class:list={['mt-1 text-xs', active ? 'opacity-80' : 'text-[var(--color-signal-dim)]']}>
+                <div class:list={['mt-1 text-xs', active ? 'opacity-80' : 'text-[var(--color-signal-dim)]']} data-i18n={`n.${node.id}.cat`}>
                   {node.categoryLabel}
                 </div>
               </button>
@@ -108,7 +111,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
           })}
         </div>
         <div class="p-5 border-t border-[var(--color-line)]">
-          <a href={`/node/${defaultNode.id}`} id="chamber-dossier-link" class="w-full stolith-btn">
+          <a href={`/node/${defaultNode.id}`} id="chamber-dossier-link" class="w-full stolith-btn" data-i18n="prj.openDossier">
             Open Selected Dossier &rarr;
           </a>
         </div>
@@ -117,7 +120,7 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
       <div class="p-6 md:p-8 flex flex-col justify-center">
         <SpecimenViewport
           title={`${defaultNode.nodeCode} // ${defaultNode.spatial3d.monumentTitle}`}
-          subtitle="Drag to orbit · Slide red laser to dissect · Modes: Bayer / Sobel / 2-Pass ASCII"
+          subtitle="Drag to orbit · Slide red laser to inspect internal architecture"
           nodeId={defaultNode.id}
           slices={defaultNode.spatial3d.slices}
           geometryId={defaultNode.spatial3d.geometryId}
@@ -137,21 +140,21 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
           <thead>
             <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] text-left">
               <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
-                <button type="button" data-sort-col="code" class="uppercase hover:text-signal cursor-pointer">Rank &#x2195;</button>
+                <button type="button" data-sort-col="code" data-i18n="prj.colRank" class="uppercase hover:text-signal cursor-pointer">Rank &#x2195;</button>
               </th>
               <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
-                <button type="button" data-sort-col="name" class="uppercase hover:text-signal cursor-pointer">System &#x2195;</button>
+                <button type="button" data-sort-col="name" data-i18n="prj.colSystem" class="uppercase hover:text-signal cursor-pointer">System &#x2195;</button>
               </th>
               <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
-                <button type="button" data-sort-col="category" class="uppercase hover:text-signal cursor-pointer">Category &#x2195;</button>
+                <button type="button" data-sort-col="category" data-i18n="prj.colCategory" class="uppercase hover:text-signal cursor-pointer">Category &#x2195;</button>
               </th>
               <th class="px-5 py-3.5 border-r border-[var(--color-line)]">
-                <button type="button" data-sort-col="version" class="uppercase hover:text-signal cursor-pointer">Version &#x2195;</button>
+                <button type="button" data-sort-col="version" data-i18n="prj.colVersion" class="uppercase hover:text-signal cursor-pointer">Version &#x2195;</button>
               </th>
-              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Platforms</th>
-              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Evidence</th>
-              <th class="px-5 py-3.5 border-r border-[var(--color-line)]">Access</th>
-              <th class="px-5 py-3.5">Links</th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]" data-i18n="prj.colPlatforms">Platforms</th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]" data-i18n="prj.colEvidence">Evidence</th>
+              <th class="px-5 py-3.5 border-r border-[var(--color-line)]" data-i18n="prj.colAccess">Access</th>
+              <th class="px-5 py-3.5" data-i18n="prj.colLinks">Links</th>
             </tr>
           </thead>
           <tbody>
@@ -170,9 +173,9 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
                   <a href={`/node/${node.id}`} class="text-sm font-bold text-signal hover:underline">
                     {node.name}
                   </a>
-                  <div class="mt-1 text-xs text-[var(--color-signal-dim)] max-w-md">{node.headline}</div>
+                  <div class="mt-1 text-xs text-[var(--color-signal-dim)] max-w-md" data-i18n={`n.${node.id}.headline`}>{node.headline}</div>
                 </td>
-                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-body)]">
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-body)]" data-i18n={`n.${node.id}.cat`}>
                   {node.categoryLabel}
                 </td>
                 <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal">
@@ -182,16 +185,16 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
                   {node.platforms.join(' / ')}
                 </td>
                 <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal">
-                  {node.evidence.length} shot{node.evidence.length === 1 ? '' : 's'}
+                  {node.evidence.length} <span data-i18n={node.evidence.length === 1 ? 'prj.shot' : 'prj.shots'}>shot{node.evidence.length === 1 ? '' : 's'}</span>
                 </td>
-                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-dim)]">
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-dim)]" data-i18n={node.liveDeploymentUrl ? 'idx.badgeLive' : 'idx.badgePrivate'}>
                   {node.liveDeploymentUrl ? 'LIVE WEB' : 'PRIVATE VAULT'}
                 </td>
                 <td class="px-5 py-4 whitespace-nowrap font-mono">
                   <div class="flex items-center gap-3">
-                    <a href={`/node/${node.id}`} class="text-signal hover:underline">Dossier &rarr;</a>
+                    <a href={`/node/${node.id}`} class="text-signal hover:underline" data-i18n="prj.dossier">Dossier &rarr;</a>
                     {node.liveDeploymentUrl && (
-                      <a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-[var(--color-signal-dim)] hover:text-signal">Live &nearr;</a>
+                      <a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-[var(--color-signal-dim)] hover:text-signal" data-i18n="prj.live">Live &nearr;</a>
                     )}
                   </div>
                 </td>

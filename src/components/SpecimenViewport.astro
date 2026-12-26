@@ -161,14 +161,14 @@ const treeRows = flattenSpatialTree(effectiveTree);
     <div class:list={['relative w-full bg-void overflow-hidden border-b border-[var(--color-line)]', heightClass]} data-stage>
       <canvas class="hidden w-full h-full block cursor-grab active:cursor-grabbing" data-gpu-canvas></canvas>
       <div class="w-full h-full" data-svg-fallback set:html={fallbackSvg} />
-      <div class="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]">
+      <div class="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]" data-i18n="vp.subtitle">
         {subtitle}
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-[1.2fr_auto] gap-0 border-b border-[var(--color-line)] font-mono text-xs">
       <div class="px-4 py-3 border-b md:border-b-0 md:border-r border-[var(--color-line)] flex items-center gap-3">
-        <label class="text-[11px] uppercase tracking-[0.12em] font-bold text-critical whitespace-nowrap">
+        <label class="text-[11px] uppercase tracking-[0.12em] font-bold text-critical whitespace-nowrap" data-i18n="vp.sliceLaser">
           SLICE LASER
         </label>
         <input
@@ -203,7 +203,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
 
     <details class="bg-void text-signal">
       <summary class="px-4 py-2 font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] cursor-pointer hover:text-signal">
-        ACCESSIBLE SPATIAL TREE ({treeRows.length} ELEMENTS)
+        <span data-i18n="vp.treeSummary">ACCESSIBLE SPATIAL TREE</span> ({treeRows.length})
       </summary>
       <div role="treegrid" aria-label={`${title} spatial structure`} class="border-t border-[var(--color-line)] font-mono text-xs" data-aria-treegrid>
         {treeRows.map((row, idx) => (
@@ -235,6 +235,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
   import type { Canvas3DController } from '../engine/canvas3dFallback';
   import { lithicAudio } from '../core/lithicAudio';
   import { parseUrlState, serializeUrlState } from '../core/urlState';
+  import { tClient } from '../core/i18nClient';
   import type { WorkerOutboundMsg } from '../engine/lithicWorker';
 
   const KERNEL_NAMES = ['bayer', 'sobel', 'ascii'] as const;
@@ -589,11 +590,19 @@ const treeRows = flattenSpatialTree(effectiveTree);
       );
     }
 
+    const syncOrbitLabel = (): void => {
+      if (!orbitBtn) return;
+      orbitBtn.textContent = autoOrbit
+        ? tClient('vp.orbitAuto', 'ORBIT:AUTO')
+        : tClient('vp.orbitLock', 'ORBIT:LOCK');
+    };
+    window.addEventListener('stolith:lang-change', syncOrbitLabel, { signal: ac.signal });
+
     orbitBtn?.addEventListener(
       'click',
       () => {
         autoOrbit = !autoOrbit;
-        orbitBtn.textContent = autoOrbit ? 'ORBIT:AUTO' : 'ORBIT:LOCK';
+        syncOrbitLabel();
         orbitBtn.setAttribute('aria-pressed', autoOrbit ? 'true' : 'false');
         orbitBtn.classList.toggle('bg-signal', autoOrbit);
         orbitBtn.classList.toggle('text-void', autoOrbit);

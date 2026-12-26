@@ -49,7 +49,7 @@ export const STOLITH_INVARIANTS: readonly DoctrineInvariant[] = [
     code: 'STOLITH-V6-006',
     title: '100% Local-First, Zero-Server Purity',
     summary:
-      'Zero Cloudflare, zero Supabase SDK/SQL/env leaks, zero external font CDNs. Europe/Paris circadian clock (21:30–05:30 Citadel Blackout) evaluates locally via src/core/localClockBeacon.ts.',
+      'Zero Cloudflare, zero Supabase SDK/SQL/env leaks, zero external font CDNs. Europe/Paris circadian clock (21:30-05:30 Citadel Blackout) evaluates locally via src/core/localClockBeacon.ts.',
     enforcement: 'Gauntlet Tier 1 + src/core/localClockBeacon.ts',
   },
   {

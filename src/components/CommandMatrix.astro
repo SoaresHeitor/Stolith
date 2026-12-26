@@ -11,7 +11,7 @@
 >
   <div class="w-full max-w-2xl border border-signal bg-void text-signal">
     <div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--color-line)] font-mono text-[11px] tracking-[0.14em] uppercase">
-      <span class="font-bold">QUICK JUMP // PROJECTS, DOWNLOADS &amp; LAYERS</span>
+      <span class="font-bold" data-i18n="cm.title">QUICK JUMP // PROJECTS, DOWNLOADS &amp; LAYERS</span>
       <button type="button" id="command-matrix-close" class="px-2 py-0.5 border border-[var(--color-line-strong)] hover:bg-signal hover:text-void cursor-pointer">
         ESC
       </button>
@@ -23,20 +23,22 @@
         type="text"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Type a project, tech stack, or route (e.g. kithord, rust, downloads)..."
+        data-i18n-placeholder="cm.placeholder"
+        placeholder="Type a project, tech stack, or route (e.g. kithord, rust, vault)..."
         class="w-full py-3 pr-4 bg-void text-signal font-mono text-xs focus:outline-none"
       />
     </div>
     <ul id="command-matrix-results" role="listbox" class="max-h-[50vh] overflow-y-auto divide-y divide-[var(--color-line)]"></ul>
     <div class="px-4 py-2 border-t border-[var(--color-line)] flex justify-between font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)]">
-      <span>&uarr;/&darr; MOVE · ENTER OPEN</span>
-      <span id="command-matrix-status">LOCAL INDEX</span>
+      <span data-i18n="cm.hint">&uarr;/&darr; MOVE · ENTER OPEN</span>
+      <span id="command-matrix-status" data-i18n="cm.localIndex">LOCAL INDEX</span>
     </div>
   </div>
 </div>
 
 <script>
   import type { SemanticIndexDocument, SemanticIndexEntry } from '../core/semanticIndex';
+  import { tClient } from '../core/i18nClient';
 
   const modal = document.getElementById('command-matrix-modal');
   const input = document.getElementById('command-matrix-input') as HTMLInputElement | null;
@@ -58,10 +60,10 @@
       ]);
       searchFn = mod.searchSemanticIndex;
       indexDoc = (await res.json()) as SemanticIndexDocument;
-      if (statusEl) statusEl.textContent = `${indexDoc.entries.length} LOCAL ENTRIES`;
+      if (statusEl) statusEl.textContent = `${indexDoc.entries.length} ${tClient('cm.entries', 'LOCAL ENTRIES')}`;
       return true;
     } catch {
-      if (statusEl) statusEl.textContent = 'INDEX UNAVAILABLE';
+      if (statusEl) statusEl.textContent = tClient('cm.unavailable', 'INDEX UNAVAILABLE');
       return false;
     }
   }
@@ -76,7 +78,7 @@
     if (entries.length === 0) {
       const li = document.createElement('li');
       li.className = 'px-4 py-3 font-mono text-xs text-critical uppercase';
-      li.textContent = 'NO MATCHING PROJECT OR ENTRY';
+      li.textContent = tClient('cm.empty', 'NO MATCHING PROJECT OR ENTRY');
       listEl.appendChild(li);
       return;
     }

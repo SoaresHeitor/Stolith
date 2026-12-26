@@ -5,14 +5,17 @@ interface Props {
   plate: EvidencePlateData;
   index: number;
   group: string;
+  nodeId?: string;
   compact?: boolean;
   defaultRaw?: boolean;
   eager?: boolean;
 }
 
-const { plate, index, group, compact = false, defaultRaw = false, eager = false } = Astro.props;
+const { plate, index, group, nodeId, compact = false, defaultRaw = false, eager = false } = Astro.props;
 const initialMode = defaultRaw ? 'raw' : '1bit';
 const [imgWidth = 1280, imgHeight = 720] = plate.resolution.split('x').map(Number);
+const labelKey = nodeId ? `n.${nodeId}.e${index}.l` : undefined;
+const captionKey = nodeId ? `n.${nodeId}.e${index}.c` : undefined;
 ---
 
 <figure
@@ -50,6 +53,7 @@ const [imgWidth = 1280, imgHeight = 720] = plate.resolution.split('x').map(Numbe
       <button
         type="button"
         data-toggle-optical
+        data-i18n-title="ev.toggleTitle"
         class="px-1.5 py-0.5 border border-[var(--color-line-strong)] bg-void text-signal hover:bg-signal hover:text-void cursor-pointer"
         title="Toggle 1-Bit monochrome filter vs raw capture"
       >
@@ -65,13 +69,13 @@ const [imgWidth = 1280, imgHeight = 720] = plate.resolution.split('x').map(Numbe
   <figcaption class:list={['flex flex-col gap-1', compact ? 'p-2.5' : 'p-3.5']}>
     <div class="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em] uppercase">
       <span class="text-[var(--color-signal-dim)] truncate">{plate.subsystem}</span>
-      <span class="text-signal shrink-0">REAL</span>
+      <span class="text-signal shrink-0" data-i18n="ev.verified">REAL</span>
     </div>
-    <div class:list={['font-bold text-signal leading-tight', compact ? 'text-xs' : 'text-sm']}>
+    <div class:list={['font-bold text-signal leading-tight', compact ? 'text-xs' : 'text-sm']} data-i18n={labelKey}>
       {plate.label}
     </div>
     {!compact && (
-      <p class="mt-0.5 text-xs leading-relaxed text-[var(--color-signal-body)]">
+      <p class="mt-0.5 text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n={captionKey}>
         {plate.caption}
       </p>
     )}
@@ -146,10 +150,14 @@ const [imgWidth = 1280, imgHeight = 720] = plate.resolution.split('x').map(Numbe
     const renderActive = (): void => {
       const card = activeGroup[activeIdx];
       if (!card) return;
+      const liveLabel = card.querySelector<HTMLElement>('figcaption .font-bold')?.textContent?.trim();
+      const liveCaption = card.querySelector<HTMLElement>('figcaption p')?.textContent?.trim();
+      const label = liveLabel || card.dataset.evidenceLabel || '';
+      const caption = liveCaption || card.dataset.evidenceCaption || '';
       fullImg.src = card.dataset.evidenceSrc ?? '';
-      fullImg.alt = card.dataset.evidenceLabel ?? '';
-      metaTitle.textContent = `${card.dataset.evidenceSubsystem ?? ''} // ${card.dataset.evidenceLabel ?? ''}`;
-      captionEl.textContent = card.dataset.evidenceCaption ?? '';
+      fullImg.alt = label;
+      metaTitle.textContent = `${card.dataset.evidenceSubsystem ?? ''} // ${label}`;
+      captionEl.textContent = caption;
       idxEl.textContent = `${activeIdx + 1} / ${activeGroup.length} · ${card.dataset.evidenceResolution ?? ''}`;
       prevBtn.disabled = activeGroup.length <= 1;
       nextBtn.disabled = activeGroup.length <= 1;

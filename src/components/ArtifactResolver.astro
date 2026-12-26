@@ -5,11 +5,13 @@ import { extractKnownDigests } from '../core/cryptoDropVerifier';
 interface Props {
   expectedSha256?: string;
   label?: string;
+  labelKey?: string;
 }
 
 const {
   expectedSha256 = '',
   label = 'ZERO-UPLOAD LOCAL BINARY SHA-256 VERIFIER',
+  labelKey = 'dv.label',
 } = Astro.props;
 
 const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
@@ -17,8 +19,8 @@ const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
 
 <div class="border border-[var(--color-line)] bg-void" data-drop-verifier data-expected={expectedSha256}>
   <div class="px-4 py-2 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
-    <span class="font-bold text-signal">{label}</span>
-    <span class="text-[var(--color-signal-dim)]">0 BYTES UPLOADED</span>
+    <span class="font-bold text-signal" data-i18n={labelKey}>{label}</span>
+    <span class="text-[var(--color-signal-dim)]" data-i18n="dv.zeroBytes">0 BYTES UPLOADED</span>
   </div>
 
   <label
@@ -26,10 +28,10 @@ const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
     data-drop-zone
   >
     <input type="file" class="sr-only" data-drop-input />
-    <div class="font-mono text-xs font-bold tracking-[0.12em] uppercase">
+    <div class="font-mono text-xs font-bold tracking-[0.12em] uppercase" data-i18n="dv.prompt">
       Drop file or click to compute SHA-256
     </div>
-    <div class="mt-1.5 font-mono text-[10px] text-[var(--color-signal-dim)]">
+    <div class="mt-1.5 font-mono text-[10px] text-[var(--color-signal-dim)]" data-i18n={!expectedSha256 && knownDigests.length === 0 ? 'dv.note' : undefined}>
       {expectedSha256
         ? `TARGET: ${expectedSha256}`
         : knownDigests.length > 0

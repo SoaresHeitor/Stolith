@@ -6,6 +6,7 @@ import ArtifactResolver from '../../components/ArtifactResolver.astro';
 import ProvingGroundFrame from '../../components/ProvingGroundFrame.astro';
 import EvidencePlate from '../../components/EvidencePlate.astro';
 import { SOVEREIGN_SUITE } from '../../data/sovereignSuite';
+import { ARCHITECT_PROFILE } from '../../data/architect';
 import type { StolithManifestV6 } from '../../core/manifest.schema';
 
 export const getStaticPaths: GetStaticPaths = () =>
@@ -20,14 +21,15 @@ const { node } = Astro.props;
   description={node.headline}
   activeRoute="node"
   activeNodeId={node.id}
+  activeNodeName={node.name}
   doctrineCritical={node.doctrineCritical}
 >
   <div class="monolith-frame" data-doctrine-critical={node.doctrineCritical ? 'true' : 'false'}>
     <!-- BREADCRUMB BAR -->
     <div class="px-6 md:px-10 py-3 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs uppercase tracking-[0.12em]">
-      <a href="/" class="text-[var(--color-signal-body)] hover:text-signal">&larr; Sovereign Index</a>
+      <a href="/" class="text-[var(--color-signal-body)] hover:text-signal" data-i18n="node.back">&larr; Sovereign Index</a>
       <span class="text-[var(--color-signal-dim)]">
-        {node.nodeCode} // {node.categoryLabel} // v{node.version} · {node.commitRef}
+        {node.nodeCode} // <span data-i18n={`n.${node.id}.cat`}>{node.categoryLabel}</span> // v{node.version}
       </span>
     </div>
 
@@ -42,17 +44,17 @@ const { node } = Astro.props;
               <span class="px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-signal-dim)]">{p}</span>
             ))}
             {node.doctrineCritical && (
-              <span class="px-2 py-0.5 border border-critical text-critical font-bold">3-COLOR DOCTRINE LOCK</span>
+              <span class="px-2 py-0.5 border border-critical text-critical font-bold" data-i18n="idx.badgeLock">3-COLOR LOCK</span>
             )}
           </div>
 
           <h1 class="mt-5 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">{node.name}</h1>
-          <p class="mt-4 text-base md:text-lg leading-relaxed text-[var(--color-signal-body)]">{node.headline}</p>
-          <p class="mt-3 text-sm leading-relaxed text-[var(--color-signal-dim)]">{node.overview}</p>
+          <p class="mt-4 text-base md:text-lg leading-relaxed text-[var(--color-signal-body)]" data-i18n={`n.${node.id}.headline`}>{node.headline}</p>
+          <p class="mt-3 text-sm leading-relaxed text-[var(--color-signal-dim)]" data-i18n={`n.${node.id}.overview`}>{node.overview}</p>
 
           <ul class="mt-6 flex flex-wrap gap-2 font-mono text-[11px]">
-            {node.proofMetrics.map((m) => (
-              <li class="px-2.5 py-1 border border-[var(--color-line-strong)] text-signal">{m}</li>
+            {node.proofMetrics.map((m, mIdx) => (
+              <li class="px-2.5 py-1 border border-[var(--color-line-strong)] text-signal" data-i18n={`n.${node.id}.m${mIdx}`}>{m}</li>
             ))}
           </ul>
         </section>
@@ -71,11 +73,11 @@ const { node } = Astro.props;
 
         <!-- CLICKABLE ARCHITECTURE LAYERS (DRIVES 3D LASER CUT PLANE DIRECTLY) -->
         <section class="p-8 md:p-10 border-b border-[var(--color-line)]">
-          <div class="flex items-center justify-between gap-2 mb-5">
-            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal" data-i18n="node.layersTitle">
               Architecture Layers
             </h2>
-            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]">
+            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" data-i18n="node.layersHint">
               Click any layer to dissect 3D monument
             </span>
           </div>
@@ -91,16 +93,9 @@ const { node } = Astro.props;
                   <span class="text-critical font-bold">0{s.index}</span>
                   <span class="text-[var(--color-signal-dim)]">H = {s.normalizedHeight.toFixed(2)}</span>
                 </div>
-                <div class="mt-2 text-base font-bold text-signal">{s.designation}</div>
+                <div class="mt-2 text-base font-bold text-signal" data-i18n={`n.${node.id}.s${s.index}.d`}>{s.designation}</div>
                 <div class="mt-1 font-mono text-xs text-[var(--color-signal-dim)]">{s.subsystem}</div>
-                <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">{s.summary}</p>
-                {s.invariants.length > 0 && (
-                  <div class="mt-3 flex flex-wrap gap-1 font-mono text-[10px] text-[var(--color-signal-dim)]">
-                    {s.invariants.map((inv) => (
-                      <span class="px-1.5 py-0.5 border border-[var(--color-line)]">{inv}</span>
-                    ))}
-                  </div>
-                )}
+                <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n={`n.${node.id}.s${s.index}.s`}>{s.summary}</p>
               </button>
             ))}
           </div>
@@ -110,10 +105,10 @@ const { node } = Astro.props;
         <section id="evidence" class="p-8 md:p-10 border-b border-[var(--color-line)]">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
             <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal">
-              Verified Runtime Evidence ({node.evidence.length})
+              <span data-i18n="node.evidenceTitle">Verified Runtime Evidence</span> ({node.evidence.length})
             </h2>
-            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]">
-              Real captures from commit {node.commitRef} · Toggle 1-Bit / Raw or click to zoom
+            <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" data-i18n="node.evidenceHint">
+              Real captures &middot; Toggle 1-Bit / Raw or click to zoom
             </span>
           </div>
           <div
@@ -126,6 +121,7 @@ const { node } = Astro.props;
               <EvidencePlate
                 plate={plate}
                 index={pIdx}
+                nodeId={node.id}
                 group={`dossier-${node.id}`}
               />
             ))}
@@ -135,11 +131,11 @@ const { node } = Astro.props;
         <!-- LIVE OFFLINE PROVING GROUND -->
         {node.provingGround.enabled && node.provingGround.engineType !== 'none' && (
           <section id="proving-ground" class="p-8 md:p-10 border-b border-[var(--color-line)]">
-            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-2">
-              Interactive Offline Simulation
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-2" data-i18n="node.pgTitle">
+              Interactive Offline Preview
             </h2>
             {node.provingGround.caption && (
-              <p class="text-sm text-[var(--color-signal-body)] mb-4">{node.provingGround.caption}</p>
+              <p class="text-sm text-[var(--color-signal-body)] mb-4" data-i18n={`n.${node.id}.pg`}>{node.provingGround.caption}</p>
             )}
             <ProvingGroundFrame nodeId={node.id} engineType={node.provingGround.engineType} />
           </section>
@@ -147,7 +143,7 @@ const { node } = Astro.props;
 
         <!-- TECHNOLOGY STACK -->
         <section class="p-8 md:p-10">
-          <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-4">
+          <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-signal mb-4" data-i18n="node.stackTitle">
             Technology Stack
           </h2>
           <div class="flex flex-wrap gap-2 font-mono text-xs">
@@ -158,11 +154,11 @@ const { node } = Astro.props;
         </section>
       </div>
 
-      <!-- RIGHT STICKY ACCESS & SPEC RAIL -->
+      <!-- RIGHT STICKY ACCESS & IP PROTECTION RAIL -->
       <aside class="lg:sticky lg:top-0 bg-[var(--color-surface)]">
         <div class="p-6 md:p-8 border-b border-[var(--color-line)]">
           <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">
-            ACCESS POSTURE · v{node.version}
+            <span data-i18n="node.accessPosture">ACCESS POSTURE</span> · v{node.version}
           </div>
 
           {node.liveDeploymentUrl ? (
@@ -171,14 +167,15 @@ const { node } = Astro.props;
               target="_blank"
               rel="noopener noreferrer"
               class="mt-4 w-full stolith-btn-primary"
+              data-i18n="node.openLive"
             >
               Open Live Deployment &nearr;
             </a>
           ) : (
             <div class="mt-4 p-4 border border-[var(--color-line-strong)] bg-void font-mono text-[11px] uppercase tracking-[0.12em]">
-              <div class="font-bold text-signal">PRIVATE REPOSITORY // CLEARANCE REQUIRED</div>
-              <div class="mt-1 text-[10px] text-[var(--color-signal-dim)]">
-                Source code is maintained inside a private local forge.
+              <div class="font-bold text-signal" data-i18n="node.privateTitle">PRIVATE REPOSITORY // CLEARANCE REQUIRED</div>
+              <div class="mt-1 text-[10px] text-[var(--color-signal-dim)]" data-i18n="node.privateBody">
+                Source code and implementation blueprints are maintained inside a private vault.
               </div>
             </div>
           )}
@@ -204,45 +201,47 @@ const { node } = Astro.props;
         </div>
 
         <div class="p-6 md:p-8 border-b border-[var(--color-line)] font-mono text-xs">
-          <div class="text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] mb-3">
+          <div class="text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] mb-3" data-i18n="node.refsTitle">
             VERIFIED REFERENCES
           </div>
           <ul class="space-y-2">
             {node.liveDeploymentUrl && (
-              <li><a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">&nearr; Live Web Deployment</a></li>
+              <li><a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-signal hover:underline" data-i18n="node.refLive">&nearr; Live Web Deployment</a></li>
             )}
             {node.publicRepositoryUrl && (
               <li><a href={node.publicRepositoryUrl} target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">&nearr; Public Repository</a></li>
             )}
             {node.provingGround.enabled && (
-              <li><a href="#proving-ground" class="text-signal hover:underline">&darr; Offline Simulation</a></li>
+              <li><a href="#proving-ground" class="text-signal hover:underline" data-i18n="node.refDemo">&darr; Offline Simulation</a></li>
             )}
-            <li><a href={`/node/${node.id}.json`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline">&darr; Machine Contract (.json)</a></li>
-            <li><a href={`/vault?nodes=${node.id}#composer`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline">&rarr; Export Spec Pack (ZIP)</a></li>
+            <li><a href={`/node/${node.id}.json`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline" data-i18n="node.refJson">&darr; Public Redacted Contract (.json)</a></li>
+            <li><a href={`/vault?nodes=${node.id}#composer`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline" data-i18n="node.refPack">&rarr; Export Spec Pack (ZIP)</a></li>
           </ul>
         </div>
 
         <div class="p-6 md:p-8 border-b border-[var(--color-line)]">
-          <div class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] mb-3">
-            LOCAL FORGE BUILD COMMANDS
+          <div class="flex items-center justify-between gap-2 mb-3 font-mono text-[10px] uppercase tracking-[0.12em]">
+            <span class="text-[var(--color-signal-dim)]" data-i18n="node.ipTitle">IP PROTECTION &amp; DISCLOSURE</span>
+            <span class="px-1.5 py-0.5 border border-critical text-critical font-bold" data-i18n="node.ipBadge">PUBLIC_REDACTED</span>
           </div>
-          <div class="space-y-3">
-            {node.localBuildCommands.map((c) => (
-              <div class="border border-[var(--color-line)] bg-void">
-                <div class="px-3 py-1.5 border-b border-[var(--color-line)] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em]">
-                  <span class="text-[var(--color-signal-dim)]">{c.label}</span>
-                  <button type="button" data-copy-cmd={c.command} class="text-signal hover:text-critical cursor-pointer font-bold">
-                    COPY
-                  </button>
-                </div>
-                <pre class="p-3 overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)]"><code>{c.command}</code></pre>
-              </div>
-            ))}
+          <div class="p-4 border border-[var(--color-line)] bg-void space-y-3">
+            <p class="text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n="node.ipBody">
+              To prevent unauthorized cloning, internal source filenames, repository layouts, build
+              commands, commit hashes, algorithmic constants, and private service topologies are
+              intentionally withheld from public distribution.
+            </p>
+            <a
+              href={`mailto:${ARCHITECT_PROFILE.email}?subject=STOLITH%20Review%20Request%3A%20${encodeURIComponent(node.name)}`}
+              class="stolith-btn w-full"
+              data-i18n="node.ipContact"
+            >
+              Request Verified Review &rarr;
+            </a>
           </div>
         </div>
 
         <div class="p-6 md:p-8">
-          <ArtifactResolver label="LOCAL SHA-256 FILE CHECK" />
+          <ArtifactResolver label="LOCAL SHA-256 FILE CHECK" labelKey="node.fileCheck" />
         </div>
       </aside>
     </div>
@@ -253,15 +252,6 @@ const { node } = Astro.props;
       btn.addEventListener('click', () => {
         const height = Number(btn.dataset.sliceJump ?? '1');
         window.dispatchEvent(new CustomEvent('stolith:morph-specimen', { detail: { sliceY: height } }));
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('button[data-copy-cmd]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const cmd = btn.dataset.copyCmd ?? '';
-        await navigator.clipboard.writeText(cmd);
-        btn.textContent = 'COPIED';
-        setTimeout(() => { btn.textContent = 'COPY'; }, 1400);
       });
     });
   </script>

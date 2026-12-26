@@ -3,12 +3,16 @@ import path from 'node:path';
 import { SOVEREIGN_SUITE } from '../src/data/sovereignSuite';
 import { ARCHITECT_PROFILE } from '../src/data/architect';
 import { STOLITH_INVARIANTS } from '../src/data/doctrine';
+import { toPublicManifestList } from '../src/core/publicManifest';
+import { DICTIONARIES, SUPPORTED_LOCALES } from '../src/i18n';
 import {
   SEMANTIC_DIM,
   encodeQuantizedVector,
   type SemanticIndexDocument,
   type SemanticIndexEntry,
 } from '../src/core/semanticIndex';
+
+const PUBLIC_SUITE = toPublicManifestList(SOVEREIGN_SUITE);
 
 function generateLlmsTxt(): string {
   const lines = [
@@ -17,13 +21,16 @@ function generateLlmsTxt(): string {
     `> 100% static, local-first, zero-server Swiss-Brutalist architectural showcase and bespoke 1-Bit WebGPU 3D monument registry for ${ARCHITECT_PROFILE.name}.`,
     '',
     '## Canonical Routes (4 Routes)',
-    '- [Index](/) - Apex Hierarchy showcase (#01 DemiarchNative full-width above #02 Erudia, #03 AGON, #04 Kithord) with live hover-morphing 3D monuments.',
+    '- [Index](/) - Apex Hierarchy showcase (#01 DemiarchNative, #02 Erudia, #03 AGON, #04 Kithord) with live 3D monuments and verified runtime captures.',
     '- [Chamber & Matrix](/projects) - Interactive 3D Monument Chamber and sortable specification matrix.',
-    '- [Node Dossier](/node/demiarch-native) - 65/35 asymmetric dossier with sticky access rail, local build commands, and click-to-slice architecture layers.',
-    '- [Vault & Ledger](/vault) - Access matrix, local Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, doctrine, and dynamic Air-Gap export.',
+    '- [Node Dossier](/node/demiarch-native) - 65/35 asymmetric dossier with access posture, IP protection notice, and click-to-slice layers.',
+    '- [Vault & Ledger](/vault) - Access matrix, IP-redacted Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, ledger, doctrine, and Air-Gap export.',
+    '',
+    '## Languages (Lazy Local JSON Packs)',
+    `- Supported: ${SUPPORTED_LOCALES.map((l) => `/i18n/${l}.json`).join(', ')}`,
     '',
     '## Sovereign Hierarchy (Exact Order)',
-    ...SOVEREIGN_SUITE.map(
+    ...PUBLIC_SUITE.map(
       (n) =>
         `- [${n.nodeCode} ${n.name}](/node/${n.id}) ([JSON](/node/${n.id}.json)): ${n.headline}`,
     ),
@@ -34,9 +41,10 @@ function generateLlmsTxt(): string {
     `- © 2026 ${ARCHITECT_PROFILE.name}. All rights reserved.`,
     '',
     '## Static Local Files',
-    '- `/node/<slug>.json`: Validated StolithManifestV6 contract.',
-    '- `/llms-full.txt`: Extended architecture, access posture, and v6.0 invariant reference.',
+    '- `/node/<slug>.json`: Public redacted StolithManifestV6 contract (`PUBLIC_REDACTED`).',
+    '- `/llms-full.txt`: Extended public overview, access posture, and v6.0 invariant reference.',
     '- `/semantic-index.json`: Quantized int8 offline search index (lazy-loaded by CommandMatrix).',
+    '- `/i18n/<lang>.json`: Typed multilingual UI & content dictionaries.',
     '',
   ];
   return lines.join('\n');
@@ -48,8 +56,8 @@ function generateLlmsFullTxt(): string {
     sections.push(`### ${inv.code} - ${inv.title}\n${inv.summary}\nEnforcement: ${inv.enforcement}\n`);
   }
 
-  sections.push('## Detailed Sovereign Node Manifests');
-  for (const node of SOVEREIGN_SUITE) {
+  sections.push('## Public Redacted Sovereign Node Manifests');
+  for (const node of PUBLIC_SUITE) {
     const accessSummary =
       node.repositoryVisibility === 'PRIVATE_VAULT'
         ? 'PRIVATE REPOSITORY // CLEARANCE REQUIRED'
@@ -65,6 +73,7 @@ function generateLlmsFullTxt(): string {
     sections.push(
       [
         `### ${node.nodeCode} ${node.name} (\`${node.id}\` / v${node.version})`,
+        `- Disclosure: \`${node.disclosureLevel}\``,
         `- Category: \`${node.categoryLabel}\` | Stratum: \`${node.stratum}\` | Doctrine Critical: \`${String(node.doctrineCritical)}\``,
         `- Monument: \`${node.spatial3d.monumentTitle}\` (geometryId=${node.spatial3d.geometryId})`,
         `- Stack: ${node.stack.join(', ')}`,
@@ -72,7 +81,7 @@ function generateLlmsFullTxt(): string {
         ...(node.liveDeploymentUrl ? [`- Live Deployment: ${node.liveDeploymentUrl}`] : []),
         `- Artifacts:`,
         ...artifactLines,
-        `- Architecture Slices:`,
+        `- High-Level Capabilities:`,
         ...node.spatial3d.slices.map(
           (s) => `  - [${s.index}] ${s.designation} (${s.subsystem}) H=${s.normalizedHeight}`,
         ),
@@ -148,7 +157,7 @@ function generateSemanticIndex(): SemanticIndexDocument {
     });
   }
 
-  for (const node of SOVEREIGN_SUITE) {
+  for (const node of PUBLIC_SUITE) {
     const nodeText = `${node.id} ${node.nodeCode} ${node.name} ${node.categoryLabel} ${node.stratum} ${node.headline} ${node.stack.join(' ')} ${node.spatial3d.monumentTitle}`;
     entries.push({
       id: `node-${node.id}`,
@@ -187,7 +196,9 @@ function generateSemanticIndex(): SemanticIndexDocument {
 
 function main(): void {
   const pubDir = path.resolve('public');
+  const i18nDir = path.join(pubDir, 'i18n');
   fs.mkdirSync(pubDir, { recursive: true });
+  fs.mkdirSync(i18nDir, { recursive: true });
 
   const llms = generateLlmsTxt();
   const llmsFull = generateLlmsFullTxt();
@@ -197,8 +208,15 @@ function main(): void {
   fs.writeFileSync(path.join(pubDir, 'llms-full.txt'), llmsFull, 'utf8');
   fs.writeFileSync(path.join(pubDir, 'semantic-index.json'), JSON.stringify(semantic), 'utf8');
 
+  let totalI18nBytes = 0;
+  for (const locale of SUPPORTED_LOCALES) {
+    const payload = JSON.stringify(DICTIONARIES[locale]);
+    fs.writeFileSync(path.join(i18nDir, `${locale}.json`), payload, 'utf8');
+    totalI18nBytes += Buffer.byteLength(payload, 'utf8');
+  }
+
   console.log(
-    `[INDEX v6.0 GENERATED] llms.txt (${llms.length} B), llms-full.txt (${llmsFull.length} B), semantic-index.json (${semantic.entries.length} entries)`,
+    `[INDEX v6.0 GENERATED] llms.txt (${llms.length} B), llms-full.txt (${llmsFull.length} B), semantic-index.json (${semantic.entries.length} entries), ${SUPPORTED_LOCALES.length} i18n packs (${totalI18nBytes} B raw)`,
   );
 }
 

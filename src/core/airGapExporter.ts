@@ -1,6 +1,7 @@
 import type { LedgerBlock } from './ledgerVerifier';
 import type { DoctrineInvariant } from '../data/doctrine';
 import type { StolithManifestV6 } from './manifest.schema';
+import { toPublicManifest, type PublicStolithManifest } from './publicManifest';
 
 function escapeHtml(text: string): string {
   return text
@@ -12,15 +13,16 @@ function escapeHtml(text: string): string {
 
 /**
  * Generates a completely self-contained, zero-network Air-Gap HTML snapshot
- * of the STOLITH v6.0 Sovereign Suite, SHA-256 Ledger, and 10 Immutable Invariants.
+ * of the redacted STOLITH v6.0 Sovereign Suite, SHA-256 Ledger, and 10 Immutable Invariants.
  */
 export function buildAirGapSnapshotHtml(
-  suite: readonly StolithManifestV6[],
+  suite: readonly (StolithManifestV6 | PublicStolithManifest)[],
   ledger: readonly LedgerBlock[],
   invariants: readonly DoctrineInvariant[],
   exportedAt = new Date().toISOString(),
 ): string {
-  const nodeRows = suite
+  const safeSuite = suite.map((raw) => ('disclosureLevel' in raw ? raw : toPublicManifest(raw)));
+  const nodeRows = safeSuite
     .map((n) => {
       const accessLine = n.liveDeploymentUrl
         ? `LIVE_PUBLIC: ${escapeHtml(n.liveDeploymentUrl)}`

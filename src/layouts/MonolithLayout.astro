@@ -10,7 +10,9 @@ interface Props {
   description?: string;
   activeRoute: 'ingress' | 'projects' | 'node' | 'vault';
   activeNodeId?: string;
+  activeNodeName?: string;
   doctrineCritical?: boolean;
+  i18nTitleKey?: string;
 }
 
 const {
@@ -18,7 +20,9 @@ const {
   description = 'STOLITH v6.0 - 100% static, local-first Swiss-Brutalist engineering showcase and bespoke 1-Bit WebGPU 3D monument registry.',
   activeRoute,
   activeNodeId,
+  activeNodeName,
   doctrineCritical = false,
+  i18nTitleKey,
 } = Astro.props;
 
 const ledger = await loadLedgerSnapshot();
@@ -38,9 +42,12 @@ const ledger = await loadLedgerSnapshot();
   <body
     class="min-h-screen flex flex-col bg-void text-signal antialiased"
     data-doctrine-critical={doctrineCritical ? 'true' : 'false'}
+    data-i18n-doc-title={i18nTitleKey}
+    data-i18n-doc-node-name={activeNodeName}
   >
     <a
       href="#main-content"
+      data-i18n="meta.skip"
       class="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-50 focus:bg-signal focus:text-void focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:border focus:border-critical"
     >
       SKIP TO PRIMARY CONTENT
@@ -69,19 +76,19 @@ const ledger = await loadLedgerSnapshot();
             <a href={`mailto:${ARCHITECT_PROFILE.email}`} class="text-[var(--color-signal-body)] hover:text-signal hover:underline">
               {ARCHITECT_PROFILE.email}
             </a>
-            <span class="block mt-0.5">&copy; 2026 {ARCHITECT_PROFILE.name}. All rights reserved.</span>
+            <span class="block mt-0.5">&copy; 2026 {ARCHITECT_PROFILE.name}. <span data-i18n="footer.rights">All rights reserved.</span></span>
           </div>
         </div>
         <div class="px-6 py-4 border-b md:border-b-0 md:border-r border-[var(--color-line)] break-all">
           <div class="tracking-[0.14em] uppercase font-bold text-signal">
-            LEDGER [{ledger.blockCount} BLOCK{ledger.blockCount === 1 ? '' : 'S'}]
+            <span data-i18n="footer.ledger">LEDGER</span> [{ledger.blockCount} <span data-i18n={ledger.blockCount === 1 ? 'footer.block' : 'footer.blocks'}>BLOCK{ledger.blockCount === 1 ? '' : 'S'}</span>]
           </div>
           <div class:list={['mt-1 text-[10px]', ledger.report.verified ? 'text-[var(--color-signal-dim)]' : 'text-critical']}>
             {ledger.tipHash}
           </div>
         </div>
         <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <a href="/vault#doctrine" class="uppercase tracking-[0.12em] text-[var(--color-signal-body)] hover:text-signal hover:underline">
+          <a href="/vault#doctrine" data-i18n="footer.doctrine" class="uppercase tracking-[0.12em] text-[var(--color-signal-body)] hover:text-signal hover:underline">
             Doctrine &amp; Air-Gap
           </a>
           <a href="/llms.txt" class="uppercase tracking-[0.12em] text-[var(--color-signal-dim)] hover:text-signal hover:underline">
@@ -96,16 +103,23 @@ const ledger = await loadLedgerSnapshot();
     <script>
       import { lithicAudio } from '../core/lithicAudio';
       import { evaluateParisCircadian } from '../core/localClockBeacon';
+      import { initI18n, tClient } from '../core/i18nClient';
 
       const beaconEl = document.getElementById('paris-clock-beacon');
       const updateBeacon = (): void => {
         if (!beaconEl) return;
         const b = evaluateParisCircadian();
-        beaconEl.textContent = b.label;
+        const suffix = b.isBlackout
+          ? tClient('clock.blackout', 'BLACKOUT')
+          : tClient('clock.active', 'ACTIVE');
+        beaconEl.textContent = `PAR ${b.time24} · ${suffix}`;
         beaconEl.classList.toggle('text-critical', b.isBlackout);
       };
       updateBeacon();
       window.setInterval(updateBeacon, 30_000);
+      window.addEventListener('stolith:lang-change', updateBeacon);
+
+      initI18n();
 
       const sfxBtn = document.getElementById('lithic-audio-toggle');
       sfxBtn?.addEventListener('click', () => {

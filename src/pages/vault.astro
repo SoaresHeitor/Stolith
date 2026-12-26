@@ -4,45 +4,48 @@ import ArtifactResolver from '../components/ArtifactResolver.astro';
 import { SOVEREIGN_SUITE } from '../data/sovereignSuite';
 import { STOLITH_INVARIANTS } from '../data/doctrine';
 import { loadLedgerSnapshot } from '../core/ledgerSnapshot';
+import { toPublicManifestList } from '../core/publicManifest';
 
 const ledger = await loadLedgerSnapshot();
+const publicSuite = toPublicManifestList(SOVEREIGN_SUITE);
 
 const osFilters = [
-  { id: 'all', label: 'All' },
-  { id: 'windows', label: 'Windows' },
-  { id: 'web', label: 'Web' },
-  { id: 'linux', label: 'Linux' },
-  { id: 'android', label: 'Android' },
-  { id: 'wasm', label: 'WASM' },
+  { id: 'all', label: 'All', key: 'vlt.filterAll' },
+  { id: 'windows', label: 'Windows', key: undefined },
+  { id: 'web', label: 'Web', key: undefined },
+  { id: 'linux', label: 'Linux', key: undefined },
+  { id: 'android', label: 'Android', key: undefined },
+  { id: 'wasm', label: 'WASM', key: undefined },
 ];
 ---
 
 <MonolithLayout
   title="VAULT & LEDGER // STOLITH v6.0"
-  description="Honest private vault & live deployment access matrix, local Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, and dynamic Air-Gap export."
+  description="Honest private vault & live deployment access matrix, local IP-redacted Architecture Brief & Stored-ZIP composer, SHA-256 drop verifier, proof-of-work ledger, and dynamic Air-Gap export."
   activeRoute="vault"
+  i18nTitleKey="meta.title.vault"
 >
   <div class="monolith-frame">
     <!-- HEADER -->
     <section class="p-8 md:p-10 border-b border-[var(--color-line)] flex flex-wrap items-end justify-between gap-6">
       <div>
-        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]">
+        <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]" data-i18n="vlt.eyebrow">
           VAULT // ACCESS MATRIX, LOCAL SPEC PACKS &amp; LEDGER
         </div>
-        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal">
+        <h1 class="mt-3 text-3xl md:text-5xl font-bold tracking-[-0.03em] text-signal" data-i18n="vlt.title">
           Vault &amp; Proof Ledger
         </h1>
-        <p class="mt-3 max-w-2xl text-sm text-[var(--color-signal-body)]">
+        <p class="mt-3 max-w-2xl text-sm text-[var(--color-signal-body)]" data-i18n="vlt.body">
           Honest access registry for all four sovereign systems. Private repositories are clearly
-          marked without fabricated download links. Compose local Architecture Brief ZIP bundles in
-          browser memory, verify local SHA-256 digests, and audit the immutable ledger chain.
+          marked without fabricated download links. Compose IP-redacted brief ZIP bundles locally in
+          browser memory, verify SHA-256 digests, and audit the immutable ledger chain.
         </p>
       </div>
       <div class="flex flex-wrap gap-2 font-mono text-[11px]">
-        <a href="#access" class="stolith-btn">Access Matrix</a>
-        <a href="#composer" class="stolith-btn">Spec Composer</a>
-        <a href="#ledger" class="stolith-btn">Ledger</a>
-        <a href="#doctrine" class="stolith-btn">Doctrine</a>
+        <a href="#access" class="stolith-btn" data-i18n="vlt.navAccess">Access Matrix</a>
+        <a href="#composer" class="stolith-btn" data-i18n="vlt.navComposer">Spec Composer</a>
+        <a href="#ledger" class="stolith-btn" data-i18n="vlt.navLedger">Ledger</a>
+        <a href="#doctrine" class="stolith-btn" data-i18n="vlt.navDoctrine">Doctrine</a>
       </div>
     </section>
 
@@ -50,13 +53,14 @@ const osFilters = [
     <section id="access" class="border-b border-[var(--color-line)]">
       <div class="px-6 md:px-10 py-4 border-b border-[var(--color-line)] flex flex-wrap items-center justify-between gap-4">
         <div class="font-mono text-xs font-bold tracking-[0.16em] uppercase text-signal">
-          SOVEREIGN ACCESS MATRIX ({SOVEREIGN_SUITE.length} SYSTEMS)
+          <span data-i18n="vlt.matrixTitle">SOVEREIGN ACCESS MATRIX</span> ({publicSuite.length})
         </div>
         <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter systems by platform">
           {osFilters.map((f, idx) => (
             <button
               type="button"
               data-os-filter={f.id}
+              data-i18n={f.key}
               class:list={[
                 'px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] border cursor-pointer transition-colors',
                 idx === 0
@@ -74,17 +78,17 @@ const osFilters = [
         <table class="w-full border-collapse text-xs">
           <thead>
             <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)] text-left">
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">Pick</th>
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">Rank</th>
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">System</th>
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">Platforms</th>
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">Access Posture</th>
-              <th class="px-5 py-3 border-r border-[var(--color-line)]">Local SHA-256</th>
-              <th class="px-5 py-3">Action</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colPick">Pick</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colRank">Rank</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colSystem">System</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colPlatforms">Platforms</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colPosture">Access Posture</th>
+              <th class="px-5 py-3 border-r border-[var(--color-line)]" data-i18n="vlt.colSha">Local SHA-256</th>
+              <th class="px-5 py-3" data-i18n="vlt.colAction">Action</th>
             </tr>
           </thead>
           <tbody>
-            {SOVEREIGN_SUITE.map((node) => {
+            {publicSuite.map((node) => {
               const platformTokens = node.platforms.map((p) => p.toLowerCase()).join(',');
               const firstStaged = node.artifacts.find((a) => a.kind === 'LOCAL_STAGED_BINARY');
               return (
@@ -117,14 +121,14 @@ const osFilters = [
                   </td>
                   <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] uppercase tracking-[0.08em]">
                     {node.liveDeploymentUrl ? (
-                      <span class="px-2 py-0.5 bg-signal text-void font-bold">LIVE_PUBLIC</span>
+                      <span class="px-2 py-0.5 bg-signal text-void font-bold" data-i18n="vlt.statusLive">LIVE_PUBLIC</span>
                     ) : firstStaged ? (
-                      <span class="px-2 py-0.5 border border-signal text-signal font-bold">LOCAL_STAGED</span>
+                      <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="vlt.statusStaged">LOCAL_STAGED</span>
                     ) : (
-                      <span class="text-[var(--color-signal-dim)]">PRIVATE REPOSITORY // CLEARANCE REQUIRED</span>
+                      <span class="text-[var(--color-signal-dim)]" data-i18n="vlt.statusPrivate">PRIVATE REPOSITORY // CLEARANCE REQUIRED</span>
                     )}
                   </td>
-                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] text-[var(--color-signal-dim)]">
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] text-[var(--color-signal-dim)]" data-i18n={firstStaged?.verifiedSha256 ? undefined : node.liveDeploymentUrl ? 'vlt.shaLive' : 'vlt.shaPrivate'}>
                     {firstStaged?.verifiedSha256 ?? (node.liveDeploymentUrl ? 'Live web app' : 'Private vault')}
                   </td>
                   <td class="px-5 py-3.5 whitespace-nowrap">
@@ -134,15 +138,16 @@ const osFilters = [
                         target="_blank"
                         rel="noopener noreferrer"
                         class="stolith-btn-primary"
+                        data-i18n="vlt.openLive"
                       >
                         Open Live &nearr;
                       </a>
                     ) : firstStaged ? (
-                      <a href={firstStaged.href} class="stolith-btn">
+                      <a href={firstStaged.href} class="stolith-btn" data-i18n="vlt.download">
                         Download &darr;
                       </a>
                     ) : (
-                      <a href={`/node/${node.id}`} class="stolith-btn">
+                      <a href={`/node/${node.id}`} class="stolith-btn" data-i18n="vlt.dossier">
                         Dossier &rarr;
                       </a>
                     )}
@@ -158,44 +163,43 @@ const osFilters = [
     <!-- DYNAMIC ?nodes= SPEC-PACK COMPOSER (ZERO-SERVER BRIEF & STORED-ZIP) -->
     <section id="composer" class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] border-b border-[var(--color-line)]">
       <div class="p-8 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--color-line)]">
-        <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+        <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]" data-i18n="vlt.compEyebrow">
           ZERO-SERVER SPEC-PACK COMPOSER (?nodes=a,b)
         </div>
-        <h2 class="mt-2 text-2xl font-bold text-signal">Architecture Brief &amp; Manifest ZIP</h2>
-        <p class="mt-2 text-sm text-[var(--color-signal-body)]">
-          Select systems above (or toggle presets below) to generate an honest
-          <code>ARCHITECTURE_BRIEF.md</code> and a client-side Stored-ZIP bundle containing
-          validated JSON manifests and <code>SHA256SUMS.txt</code>.
+        <h2 class="mt-2 text-2xl font-bold text-signal" data-i18n="vlt.compTitle">Architecture Brief &amp; Manifest ZIP</h2>
+        <p class="mt-2 text-sm text-[var(--color-signal-body)]" data-i18n="vlt.compBody">
+          Select systems above (or use presets below) to generate an IP-redacted brief and
+          client-side Stored-ZIP bundle containing public JSON manifests and SHA256SUMS.txt.
         </p>
 
         <div class="mt-5 flex flex-wrap gap-2">
-          <button type="button" data-preset-nodes="demiarch-native,kithord-v2" class="stolith-btn">Engines &amp; DSP (2)</button>
-          <button type="button" data-preset-nodes="erudia-os,agon-v2" class="stolith-btn">Bedrock (2)</button>
-          <button type="button" data-preset-nodes="demiarch-native,erudia-os,agon-v2,kithord-v2" class="stolith-btn">All 4 Systems</button>
+          <button type="button" data-preset-nodes="demiarch-native,kithord-v2" class="stolith-btn" data-i18n="vlt.presetEngines">Engines &amp; DSP (2)</button>
+          <button type="button" data-preset-nodes="erudia-os,agon-v2" class="stolith-btn" data-i18n="vlt.presetBedrock">Bedrock (2)</button>
+          <button type="button" data-preset-nodes="demiarch-native,erudia-os,agon-v2,kithord-v2" class="stolith-btn" data-i18n="vlt.presetAll">All 4 Systems</button>
         </div>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" id="composer-copy-brief" class="stolith-btn-primary">Copy Brief (.md)</button>
-          <button type="button" id="composer-download-zip" class="stolith-btn">Download Local ZIP &darr;</button>
-          <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" id="composer-status">0 systems selected</span>
+          <button type="button" id="composer-copy-brief" class="stolith-btn-primary" data-i18n="vlt.copyBrief">Copy Brief (.md)</button>
+          <button type="button" id="composer-download-zip" class="stolith-btn" data-i18n="vlt.downloadZip">Download Local ZIP &darr;</button>
+          <span class="font-mono text-[11px] text-[var(--color-signal-dim)]" id="composer-status">0 system(s) selected</span>
         </div>
 
-        <pre class="mt-5 p-4 border border-[var(--color-line)] bg-[var(--color-surface)] overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)] max-h-[260px]"><code id="composer-brief-preview">Select at least one system above to generate ARCHITECTURE_BRIEF.md</code></pre>
+        <pre class="mt-5 p-4 border border-[var(--color-line)] bg-[var(--color-surface)] overflow-x-auto font-mono text-[11px] text-[var(--color-signal-body)] max-h-[260px]"><code id="composer-brief-preview" data-i18n="vlt.previewEmpty">Select at least one system above to generate ARCHITECTURE_BRIEF.md</code></pre>
       </div>
 
       <div class="p-8 md:p-10 flex flex-col justify-between gap-6">
         <ArtifactResolver label="ZERO-UPLOAD SHA-256 DROP VERIFIER" />
 
         <div class="border border-[var(--color-line)] p-5 bg-[var(--color-surface)]">
-          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-signal">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-signal" data-i18n="vlt.airgapTitle">
             Air-Gap Single-File Export
           </div>
-          <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">
-            Compiles a self-contained HTML snapshot on click containing all 4 sovereign manifests,
-            the 10 immutable v6.0 invariants, and the verified ledger chain with zero duplicated
+          <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n="vlt.airgapBody">
+            Compiles a self-contained HTML snapshot on click containing all 4 redacted public
+            manifests, the 10 immutable v6.0 invariants, and the verified ledger chain with zero
             inline payload bloat.
           </p>
-          <button type="button" id="export-airgap-btn" class="mt-4 stolith-btn">
+          <button type="button" id="export-airgap-btn" class="mt-4 stolith-btn" data-i18n="vlt.airgapBtn">
             Generate &amp; Download Air-Gap HTML &darr;
           </button>
         </div>
@@ -206,10 +210,10 @@ const osFilters = [
     <section id="ledger" class="p-8 md:p-10 border-b border-[var(--color-line)]">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+          <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]" data-i18n="vlt.ledgerEyebrow">
             .ledger/events.jsonl · CLIENT-SIDE WEB CRYPTO AUDIT
           </div>
-          <h2 class="mt-1 text-2xl font-bold text-signal">Proof-of-Work SHA-256 Ledger</h2>
+          <h2 class="mt-1 text-2xl font-bold text-signal" data-i18n="vlt.ledgerTitle">Proof-of-Work SHA-256 Ledger</h2>
         </div>
         <span
           id="client-ledger-status"
@@ -226,11 +230,11 @@ const osFilters = [
         <table class="w-full border-collapse font-mono text-[11px]">
           <thead>
             <tr class="border-b border-[var(--color-line)] bg-[var(--color-surface)] text-[10px] tracking-[0.12em] uppercase text-[var(--color-signal-dim)] text-left">
-              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Idx</th>
-              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Timestamp</th>
-              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Event</th>
-              <th class="px-4 py-2.5 border-r border-[var(--color-line)]">Node</th>
-              <th class="px-4 py-2.5">SHA-256 Hash</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]" data-i18n="vlt.colIdx">Idx</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]" data-i18n="vlt.colTimestamp">Timestamp</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]" data-i18n="vlt.colEvent">Event</th>
+              <th class="px-4 py-2.5 border-r border-[var(--color-line)]" data-i18n="vlt.colNode">Node</th>
+              <th class="px-4 py-2.5" data-i18n="vlt.colHash">SHA-256 Hash</th>
             </tr>
           </thead>
           <tbody>
@@ -250,36 +254,37 @@ const osFilters = [
 
     <!-- 1-BIT DOCTRINE INVARIANTS -->
     <section id="doctrine" class="p-8 md:p-10">
-      <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
+      <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]" data-i18n="vlt.doctrineEyebrow">
         STOLITH v6.0 CONSTITUTION
       </div>
-      <h2 class="mt-1 text-2xl font-bold text-signal mb-6">
+      <h2 class="mt-1 text-2xl font-bold text-signal mb-6" data-i18n="vlt.doctrineTitle">
         Ten Immutable Invariants
       </h2>
       <div class="border-t border-l border-[var(--color-line)] grid grid-cols-1 md:grid-cols-2">
-        {STOLITH_INVARIANTS.map((inv) => (
+        {STOLITH_INVARIANTS.map((inv, invIdx) => (
           <article id={inv.code.toLowerCase()} class="p-6 border-r border-b border-[var(--color-line)]">
             <div class="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-signal">
-              {inv.code} - {inv.title}
+              {inv.code} - <span data-i18n={`inv.${invIdx}.t`}>{inv.title}</span>
             </div>
-            <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]">{inv.summary}</p>
+            <p class="mt-2 text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n={`inv.${invIdx}.s`}>{inv.summary}</p>
             <div class="mt-3 font-mono text-[10px] text-[var(--color-signal-dim)]">
-              Enforcement: {inv.enforcement}
+              <span data-i18n="vlt.enforcement">Enforcement:</span> {inv.enforcement}
             </div>
           </article>
         ))}
       </div>
     </section>
 
-    <script type="application/json" id="composer-nodes-data" set:html={JSON.stringify(SOVEREIGN_SUITE)} />
+    <script type="application/json" id="composer-nodes-data" set:html={JSON.stringify(publicSuite)} />
     <script type="application/json" id="ledger-blocks-data" set:html={JSON.stringify(ledger.blocks)} />
     <script type="application/json" id="invariants-data" set:html={JSON.stringify(STOLITH_INVARIANTS)} />
   </div>
 
   <script>
     import { verifyStolithLedgerChain, type LedgerBlock } from '../core/ledgerVerifier';
-    import type { StolithManifestV6 } from '../core/manifest.schema';
+    import type { PublicStolithManifest } from '../core/publicManifest';
     import type { DoctrineInvariant } from '../data/doctrine';
+    import { tClient } from '../core/i18nClient';
 
     let composerMod: typeof import('../core/stackComposer') | null = null;
     const loadComposer = async (): Promise<typeof import('../core/stackComposer')> =>
@@ -307,7 +312,7 @@ const osFilters = [
     });
 
     // Stack Composer (?nodes=a,b) - lazy-loads stackComposer.ts on interaction
-    const allNodes = JSON.parse(document.getElementById('composer-nodes-data')?.textContent ?? '[]') as StolithManifestV6[];
+    const allNodes = JSON.parse(document.getElementById('composer-nodes-data')?.textContent ?? '[]') as PublicStolithManifest[];
     const blocks = JSON.parse(document.getElementById('ledger-blocks-data')?.textContent ?? '[]') as LedgerBlock[];
     const invariants = JSON.parse(document.getElementById('invariants-data')?.textContent ?? '[]') as DoctrineInvariant[];
 
@@ -321,19 +326,21 @@ const osFilters = [
       return Array.from(new Set(boxes.filter((b) => b.checked).map((b) => b.value)));
     }
 
+    function updateSelectedStatus(count: number): void {
+      if (status) status.textContent = `${count} ${tClient('vlt.selectedSuffix', 'system(s) selected')}`;
+    }
+
     async function applySelection(ids: string[], updateUrl = true): Promise<void> {
       const idSet = new Set(ids);
       boxes.forEach((b) => { b.checked = idSet.has(b.value); });
       const selectedNodes = allNodes.filter((n) => idSet.has(n.id));
-      if (status) {
-        status.textContent = `${selectedNodes.length} system${selectedNodes.length === 1 ? '' : 's'} selected`;
-      }
+      updateSelectedStatus(selectedNodes.length);
       if (preview) {
         if (selectedNodes.length > 0) {
           const { buildArchitectureBrief } = await loadComposer();
           preview.textContent = buildArchitectureBrief(selectedNodes);
         } else {
-          preview.textContent = 'Select at least one system above to generate ARCHITECTURE_BRIEF.md';
+          preview.textContent = tClient('vlt.previewEmpty', 'Select at least one system above to generate ARCHITECTURE_BRIEF.md');
         }
       }
       if (updateUrl) {
@@ -356,10 +363,10 @@ const osFilters = [
     const paramNodes = (params.get('nodes') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const initialIds = paramNodes.length > 0 ? paramNodes : ['demiarch-native', 'erudia-os'];
     boxes.forEach((b) => { b.checked = initialIds.includes(b.value); });
-    if (status) {
-      const count = allNodes.filter((n) => initialIds.includes(n.id)).length;
-      status.textContent = `${count} system${count === 1 ? '' : 's'} selected`;
-    }
+    updateSelectedStatus(allNodes.filter((n) => initialIds.includes(n.id)).length);
+    window.addEventListener('stolith:lang-change', () => {
+      updateSelectedStatus(allNodes.filter((n) => getSelectedIds().includes(n.id)).length);
+    });
     if (paramNodes.length > 0) {
       void applySelection(paramNodes, false);
     }
@@ -369,8 +376,8 @@ const osFilters = [
       if (selected.length === 0) return;
       const { buildArchitectureBrief } = await loadComposer();
       await navigator.clipboard.writeText(buildArchitectureBrief(selected));
-      copyBtn.textContent = 'Copied';
-      setTimeout(() => { copyBtn.textContent = 'Copy Brief (.md)'; }, 1400);
+      copyBtn.textContent = tClient('vlt.copied', 'Copied');
+      setTimeout(() => { copyBtn.textContent = tClient('vlt.copyBrief', 'Copy Brief (.md)'); }, 1400);
     });
 
     zipBtn?.addEventListener('click', async () => {

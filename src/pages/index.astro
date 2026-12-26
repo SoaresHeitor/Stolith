@@ -16,7 +16,11 @@ const CHOREOGRAPHY = [
 ];
 ---
 
-<MonolithLayout title="STOLITH - Sovereign Systems Exhibition" activeRoute="ingress">
+<MonolithLayout
+  title="STOLITH - Sovereign Systems Exhibition"
+  activeRoute="ingress"
+  i18nTitleKey="meta.title.index"
+>
   <!-- PERSISTENT FULL-BLEED 3D EXHIBITION STAGE (igloo.inc-inspired 1-Bit WebGPU/WebGL2/SVG) -->
   <SpecimenViewport
     variant="exhibition"
@@ -83,32 +87,34 @@ const CHOREOGRAPHY = [
         <span class="px-2.5 py-1 exhibition-panel-soft text-[var(--color-signal-body)]">
           {ARCHITECT_PROFILE.organization} // {ARCHITECT_PROFILE.name.toUpperCase()}
         </span>
-        <span class="px-2.5 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]">
+        <span class="px-2.5 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]" data-i18n="idx.dragHint">
           DRAG VOID TO ORBIT · SCROLL TO ENTER
         </span>
       </div>
 
       <div class="my-auto py-10 max-w-2xl">
         <div class="exhibition-panel hud-corners p-7 md:p-10 pointer-events-auto">
-          <div class="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--color-signal-dim)]">
+          <div class="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.eyebrow">
             SPATIAL REGISTRY // 04 VERIFIED CODEBASES
           </div>
           <h1 class="mt-4 text-4xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[0.96] text-signal">
-            Four Sovereign<br />Systems. Built From<br />First Principles.
+            <span data-i18n="idx.heroTitle1">Four Sovereign</span><br />
+            <span data-i18n="idx.heroTitle2">Systems. Built From</span><br />
+            <span data-i18n="idx.heroTitle3">First Principles.</span>
           </h1>
-          <p class="mt-5 text-[15px] leading-relaxed text-[var(--color-signal-body)]">
-            Spatial OS in C++20/D3D11, Schwarzschild cognitive learning architecture,
-            7-daemon native Rust conditioning node, and WebGPU/WASM 3D guitar studio -
-            documented with live 1-bit SDF monuments and verified runtime captures.
+          <p class="mt-5 text-[15px] leading-relaxed text-[var(--color-signal-body)]" data-i18n="idx.heroBody">
+            Native spatial operating environment, zero-gamification cognitive learning architecture,
+            native Rust conditioning node, and WebGPU/WASM 3D guitar studio, presented with live
+            1-bit SDF monuments and verified runtime captures.
           </p>
 
           <div class="mt-7 flex flex-wrap gap-3">
-            <a href="#chapter-01" class="stolith-btn-primary">Enter Exhibition &darr;</a>
-            <a href="/projects" class="stolith-btn">3D Monument Chamber</a>
-            <a href="https://erudia.vercel.app" target="_blank" rel="noopener noreferrer" class="stolith-btn">
+            <a href="#chapter-01" class="stolith-btn-primary" data-i18n="idx.ctaEnter">Enter Exhibition &darr;</a>
+            <a href="/projects" class="stolith-btn" data-i18n="idx.ctaChamber">3D Monument Chamber</a>
+            <a href="https://erudia.vercel.app" target="_blank" rel="noopener noreferrer" class="stolith-btn" data-i18n="idx.ctaErudia">
               Erudia Live &nearr;
             </a>
-            <a href="https://kithord.vercel.app" target="_blank" rel="noopener noreferrer" class="stolith-btn">
+            <a href="https://kithord.vercel.app" target="_blank" rel="noopener noreferrer" class="stolith-btn" data-i18n="idx.ctaKithord">
               Kithord Live &nearr;
             </a>
           </div>
@@ -116,27 +122,27 @@ const CHOREOGRAPHY = [
           <div class="mt-7 pt-5 border-t border-[var(--color-line)] grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
             <div>
               <div class="text-xl font-bold text-signal">04</div>
-              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">Systems</div>
+              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.statSystems">Systems</div>
             </div>
             <div>
               <div class="text-xl font-bold text-signal">1-BIT</div>
-              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">WebGPU SDF</div>
+              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.statWebgpu">WebGPU SDF</div>
             </div>
             <div>
               <div class="text-xl font-bold text-signal">{SOVEREIGN_SUITE.reduce((acc, n) => acc + n.evidence.length, 0)}</div>
-              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">Real Captures</div>
+              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.statCaptures">Real Captures</div>
             </div>
             <div>
               <div class="text-xl font-bold text-signal">LOCAL</div>
-              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]">Zero Server</div>
+              <div class="text-[10px] tracking-[0.14em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.statLocal">Zero Server</div>
             </div>
           </div>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-4 font-mono text-[10px] tracking-[0.16em] uppercase text-[var(--color-signal-dim)]">
-        <span class="px-2 py-1 exhibition-panel-soft">MONUMENT 00: PALACE NAVE + DUAL WGC MONOLITHS</span>
-        <span class="px-2 py-1 exhibition-panel-soft">SCROLL &darr;</span>
+        <span class="px-2 py-1 exhibition-panel-soft" data-i18n="idx.monument00">MONUMENT 00: PALACE NAVE &amp; DUAL MONOLITHS</span>
+        <span class="px-2 py-1 exhibition-panel-soft" data-i18n="idx.scroll">SCROLL &darr;</span>
       </div>
     </section>
 
@@ -168,22 +174,18 @@ const CHOREOGRAPHY = [
           data-doctrine-critical={node.doctrineCritical ? 'true' : 'false'}
           class="min-h-[92svh] flex items-center px-6 md:px-12 lg:px-16 pt-14 pb-24 max-w-[1440px] mx-auto"
         >
-          <div
-            class:list={[
-              'w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center',
-            ]}
-          >
+          <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             {/* OPEN VOID WINDOW FOR 3D MONUMENT (LEFT WHEN ALIGN=RIGHT) */}
             {isRight && (
               <div class="hidden lg:flex lg:col-span-5 flex-col justify-between min-h-[380px] p-4 font-mono text-[10px] tracking-[0.14em] uppercase">
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 exhibition-panel-soft text-signal">{node.nodeCode}</span>
-                  <span class="px-2 py-0.5 exhibition-panel-soft text-[var(--color-signal-dim)]">
+                  <span class="px-2 py-0.5 exhibition-panel-soft text-[var(--color-signal-dim)]" data-i18n={`n.${node.id}.monument`}>
                     {node.spatial3d.monumentTitle}
                   </span>
                 </div>
-                <div class="self-start px-2 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]">
-                  COMMIT {node.commitRef} · KERNEL:{node.spatial3d.defaultKernel.toUpperCase()}
+                <div class="self-start px-2 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]" data-i18n="idx.ipProtected">
+                  IP PROTECTED · INTERNALS WITHHELD
                 </div>
               </div>
             )}
@@ -196,20 +198,19 @@ const CHOREOGRAPHY = [
                     {node.nodeCode} · {node.stratum}
                   </span>
                   <span class="text-[var(--color-signal-dim)]">v{node.version}</span>
-                  <span class="text-[var(--color-signal-dim)]">· {node.commitRef}</span>
                 </div>
                 {node.liveDeploymentUrl ? (
-                  <span class="px-2 py-0.5 border border-signal text-signal font-bold">LIVE WEB</span>
+                  <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="idx.badgeLive">LIVE WEB</span>
                 ) : node.doctrineCritical ? (
-                  <span class="px-2 py-0.5 border border-critical text-critical font-bold">3-COLOR LOCK</span>
+                  <span class="px-2 py-0.5 border border-critical text-critical font-bold" data-i18n="idx.badgeLock">3-COLOR LOCK</span>
                 ) : (
-                  <span class="px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-signal-dim)]">
+                  <span class="px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-signal-dim)]" data-i18n="idx.badgePrivate">
                     PRIVATE VAULT
                   </span>
                 )}
               </div>
 
-              <div class="mt-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-signal-dim)]">
+              <div class="mt-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-signal-dim)]" data-i18n={`n.${node.id}.cat`}>
                 {node.categoryLabel}
               </div>
 
@@ -217,13 +218,13 @@ const CHOREOGRAPHY = [
                 <a href={`/node/${node.id}`} class="hover:underline">{node.name}</a>
               </h2>
 
-              <p class="mt-3 text-sm md:text-[15px] leading-relaxed text-[var(--color-signal-body)]">
+              <p class="mt-3 text-sm md:text-[15px] leading-relaxed text-[var(--color-signal-body)]" data-i18n={`n.${node.id}.headline`}>
                 {node.headline}
               </p>
 
               <ul class="mt-5 flex flex-wrap gap-1.5 font-mono text-[10px] tracking-[0.06em]">
-                {node.proofMetrics.map((m) => (
-                  <li class="px-2.5 py-1 border border-[var(--color-line-strong)] text-signal">{m}</li>
+                {node.proofMetrics.map((m, mIdx) => (
+                  <li class="px-2.5 py-1 border border-[var(--color-line-strong)] text-signal" data-i18n={`n.${node.id}.m${mIdx}`}>{m}</li>
                 ))}
               </ul>
 
@@ -231,9 +232,9 @@ const CHOREOGRAPHY = [
               <div class="mt-6 pt-5 border-t border-[var(--color-line)]">
                 <div class="flex items-center justify-between gap-2 mb-3 font-mono text-[10px] tracking-[0.14em] uppercase">
                   <span class="text-[var(--color-signal-dim)]">
-                    VERIFIED RUNTIME EVIDENCE ({node.evidence.length})
+                    <span data-i18n="idx.evidenceHeader">VERIFIED RUNTIME EVIDENCE</span> ({node.evidence.length})
                   </span>
-                  <span class="text-[var(--color-signal-dim)]">
+                  <span class="text-[var(--color-signal-dim)]" data-i18n="idx.evidenceHint">
                     CLICK PLATE TO INSPECT · [1-BIT / RAW]
                   </span>
                 </div>
@@ -251,6 +252,7 @@ const CHOREOGRAPHY = [
                     <EvidencePlate
                       plate={plate}
                       index={pIdx}
+                      nodeId={node.id}
                       group={`index-${node.id}`}
                       compact={featuredPlates.length >= 2}
                       eager={idx === 0 && pIdx === 0}
@@ -260,7 +262,7 @@ const CHOREOGRAPHY = [
               </div>
 
               <div class="mt-6 pt-5 border-t border-[var(--color-line)] flex flex-wrap items-center gap-2.5">
-                <a href={`/node/${node.id}`} class="stolith-btn-primary">
+                <a href={`/node/${node.id}`} class="stolith-btn-primary" data-i18n="idx.openDossier">
                   Open Dossier &rarr;
                 </a>
                 {node.liveDeploymentUrl && (
@@ -269,16 +271,17 @@ const CHOREOGRAPHY = [
                     target="_blank"
                     rel="noopener noreferrer"
                     class="stolith-btn"
+                    data-i18n="idx.openLive"
                   >
                     Open Live App &nearr;
                   </a>
                 )}
                 {node.provingGround.enabled && (
-                  <a href={`/node/${node.id}#proving-ground`} class="stolith-btn">
+                  <a href={`/node/${node.id}#proving-ground`} class="stolith-btn" data-i18n="idx.offlineDemo">
                     Offline Demo &rarr;
                   </a>
                 )}
-                <a href={`/projects?view=chamber&focus=${node.id}`} class="stolith-btn">
+                <a href={`/projects?view=chamber&focus=${node.id}`} class="stolith-btn" data-i18n="idx.inspectChamber">
                   Inspect in 3D Chamber
                 </a>
               </div>
@@ -288,13 +291,13 @@ const CHOREOGRAPHY = [
             {!isRight && (
               <div class="hidden lg:flex lg:col-span-5 flex-col justify-between items-end text-right min-h-[380px] p-4 font-mono text-[10px] tracking-[0.14em] uppercase">
                 <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 exhibition-panel-soft text-[var(--color-signal-dim)]">
+                  <span class="px-2 py-0.5 exhibition-panel-soft text-[var(--color-signal-dim)]" data-i18n={`n.${node.id}.monument`}>
                     {node.spatial3d.monumentTitle}
                   </span>
                   <span class="px-2 py-0.5 exhibition-panel-soft text-signal">{node.nodeCode}</span>
                 </div>
-                <div class="px-2 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]">
-                  COMMIT {node.commitRef} · KERNEL:{node.spatial3d.defaultKernel.toUpperCase()}
+                <div class="px-2 py-1 exhibition-panel-soft text-[var(--color-signal-dim)]" data-i18n="idx.ipProtected">
+                  IP PROTECTED · INTERNALS WITHHELD
                 </div>
               </div>
             )}
@@ -322,7 +325,7 @@ const CHOREOGRAPHY = [
       <div class="exhibition-panel hud-corners pointer-events-auto">
         <div class="p-7 md:p-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]">
+            <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-[var(--color-signal-dim)]" data-i18n="idx.ch05Eyebrow">
               CHAPTER 05 // STOLITH ARCHIVE
             </div>
             <h2 class="mt-2 text-2xl md:text-4xl font-bold tracking-[-0.03em] text-signal">
@@ -336,13 +339,13 @@ const CHOREOGRAPHY = [
                 {ARCHITECT_PROFILE.email}
               </a>
               <span class="text-[var(--color-signal-dim)]">
-                &copy; 2026 {ARCHITECT_PROFILE.name}. All rights reserved.
+                &copy; 2026 {ARCHITECT_PROFILE.name}. <span data-i18n="footer.rights">All rights reserved.</span>
               </span>
             </div>
           </div>
           <div class="flex flex-wrap gap-2.5">
-            <a href="/projects" class="stolith-btn-primary">3D Chamber &amp; Matrix &rarr;</a>
-            <a href="/vault" class="stolith-btn">Vault, Ledger &amp; Air-Gap</a>
+            <a href="/projects" class="stolith-btn-primary" data-i18n="idx.ch05Chamber">3D Chamber &amp; Matrix &rarr;</a>
+            <a href="/vault" class="stolith-btn" data-i18n="idx.ch05Vault">Vault, Ledger &amp; Air-Gap</a>
           </div>
         </div>
       </div>
