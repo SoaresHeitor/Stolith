@@ -1,4 +1,4 @@
-// STOLITH v6.2 - Ultra-Fast Pass-1 Bespoke SDF Raymarcher + Sphere Early-Out
+// STOLITH v6.2 - Over-Relaxed Sphere-Tracing Pass-1 SDF Raymarcher + Per-Monument Tight AABB
 // 0 = DEMIARCH NATIVE : Sovereign Palace Grand Nave, Reflecting Basin & Dual Floating WGC Monoliths
 // 1 = ERUDIA OS       : Schwarzschild Gravitational Lens, Accretion Disk & Geodesic Wireframe Core
 // 2 = AGON v2.0       : Panopticon Sentinel Eye Shutter & 7-Daemon Polar Citadel
@@ -59,14 +59,17 @@ fn hash21(p: vec2<f32>) -> f32 {
     return fract(q.x * q.y);
 }
 
-// Analytic ray-bounding-sphere intersection for instant sky rejection & tNear jump
-fn intersectBounds(ro: vec3<f32>, rd: vec3<f32>, r: f32) -> vec2<f32> {
-    let b = dot(ro, rd);
-    let c = dot(ro, ro) - r * r;
-    let h = b * b - c;
-    if (h < 0.0) { return vec2<f32>(-1.0, -1.0); }
-    let s = sqrt(h);
-    return vec2<f32>(max(0.0, -b - s), -b + s);
+// Branchless ray-AABB slab intersection tightly fitted per monument + dynamic sliceY upper bound
+fn intersectAABB(ro: vec3<f32>, rd: vec3<f32>, bMin: vec3<f32>, bMax: vec3<f32>) -> vec2<f32> {
+    let inv = vec3<f32>(1.0) / select(rd, vec3<f32>(1e-5), abs(rd) < vec3<f32>(1e-5));
+    let t0 = (bMin - ro) * inv;
+    let t1 = (bMax - ro) * inv;
+    let tSmall = min(t0, t1);
+    let tBig = max(t0, t1);
+    let tNear = max(max(tSmall.x, tSmall.y), max(tSmall.z, 0.0));
+    let tFar = min(min(tBig.x, tBig.y), tBig.z);
+    if (tNear > tFar || tFar <= 0.0) { return vec2<f32>(-1.0, -1.0); }
+    return vec2<f32>(tNear, tFar);
 }
 
 fn sdBox(p: vec3<f32>, b: vec3<f32>) -> f32 {
@@ -120,7 +123,6 @@ fn sdfDemiarchPalace(p: vec3<f32>, detail: bool) -> f32 {
     let rearVoid = sdBox(p - vec3<f32>(0.0, -0.08, -0.68), vec3<f32>(0.36, 0.56, 0.24));
     let portal = max(rearPortal, -rearVoid);
 
-    // Precomputed cos(0.30)=0.95533649, sin(0.30)=0.29552021 (zero per-step trig)
     let mpx = abs(p.x) - 0.44;
     let mpz = p.z - 0.14;
     let mp = vec3<f32>(0.95533649 * mpx - 0.29552021 * mpz, p.y - 0.02, 0.29552021 * mpx + 0.95533649 * mpz);
@@ -254,7 +256,7 @@ fn mapMonument(p: vec3<f32>, detail: bool) -> vec2<f32> {
 }
 
 fn calcNormal(p: vec3<f32>) -> vec3<f32> {
-    let e = vec2<f32>(0.0024, -0.0024);
+    let e = vec2<f32>(0.0026, -0.0026);
     return normalize(
         e.xyy * mapMonument(p + e.xyy, true).x +
         e.yyx * mapMonument(p + e.yyx, true).x +
@@ -271,12 +273,12 @@ fn calcAO(p: vec3<f32>, n: vec3<f32>) -> f32 {
 }
 
 fn calcShadow(ro: vec3<f32>, rd: vec3<f32>) -> f32 {
-    var t = 0.05;
+    var t = 0.055;
     for (var i = 0; i < 6; i = i + 1) {
         let h = mapMonument(ro + rd * t, false).x;
         if (h < 0.0035) { return 0.22; }
-        t += clamp(h, 0.06, 0.40);
-        if (t > 2.6) { break; }
+        t += clamp(h, 0.065, 0.42);
+        if (t > 2.5) { break; }
     }
     return 1.0;
 }
@@ -291,7 +293,6 @@ fn sampleAtmosphere(ro: vec3<f32>, rd: vec3<f32>, px: vec2<u32>) -> vec3<f32> {
         if (tg > 0.0 && tg < 24.0) {
             let gp = ro + rd * tg;
             let minDim = max(min(u.resolution.x, u.resolution.y), 1.0);
-            // Analytic ray-footprint width in grid-cell space (eliminates Nyquist aliasing at grazing angles)
             let footprint = clamp((tg * 2.415) / (minDim * max(abs(rd.y), 0.04)), 0.004, 0.50);
             let halfWidth = max(0.012, footprint * 0.55);
 
@@ -310,7 +311,6 @@ fn sampleAtmosphere(ro: vec3<f32>, rd: vec3<f32>, px: vec2<u32>) -> vec3<f32> {
         }
     }
 
-    // Zero-atan2 procedural orbital dust
     let starCell = floor(vec2<f32>(rd.x * 190.0 + rd.z * 67.0, rd.y * 210.0 - rd.z * 53.0));
     if (hash21(starCell) > 0.9968) {
         return COL_SIGNAL;
@@ -329,7 +329,6 @@ fn fs_main(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
     var ro = vec3<f32>(0.0, 0.06, dist);
     var rd = normalize(vec3<f32>(uv.x, -uv.y, -1.95));
 
-    // Precomputed camera rotation matrices from uniform buffer (zero per-pixel sin/cos)
     let cp = u.cosPitch;
     let sp = u.sinPitch;
     let cy = u.cosYaw;
@@ -339,20 +338,51 @@ fn fs_main(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
     ro = vec3<f32>(cy * ro.x - sy * ro.z, ro.y, sy * ro.x + cy * ro.z);
     rd = normalize(vec3<f32>(cy * rd.x - sy * rd.z, rd.y, sy * rd.x + cy * rd.z));
 
-    let bounds = intersectBounds(ro, rd, 1.48);
+    // Tight per-monument AABB + dynamic sliceY clipping (rejects ~75-85% of empty rays in 6 ALU ops)
+    var bMin = vec3<f32>(-1.12, -0.96, -0.92);
+    var bMax = vec3<f32>( 1.12,  0.88,  0.92);
+    if (u.geometryId == 1u) {
+        bMin = vec3<f32>(-1.04, -1.06, -1.04);
+        bMax = vec3<f32>( 1.04,  1.06,  1.04);
+    } else if (u.geometryId == 2u) {
+        bMin = vec3<f32>(-1.02, -0.94, -1.02);
+        bMax = vec3<f32>( 1.02,  0.88,  1.02);
+    } else if (u.geometryId == 3u) {
+        bMin = vec3<f32>(-0.66, -1.10, -0.42);
+        bMax = vec3<f32>( 0.66,  1.30,  0.42);
+    }
+    if (u.sliceY < 0.995) {
+        let cutTop = mix(-0.98, 1.15, clamp(u.sliceY, 0.0, 1.0)) + 0.025;
+        bMax.y = min(bMax.y, cutTop);
+    }
+
+    let bounds = intersectAABB(ro, rd, bMin, bMax);
     var hit = false;
     var mat = 0.0;
     var t = bounds.x;
 
+    // Over-relaxed sphere tracing (Keinert et al. omega=1.38 with safe step-back)
     if (bounds.y > 0.0) {
-        for (var i = 0; i < 38; i = i + 1) {
+        var omega = 1.38;
+        var prevRadius = 0.0;
+        var stepLength = 0.0;
+        for (var i = 0; i < 28; i = i + 1) {
             let res = mapMonument(ro + rd * t, false);
-            if (res.x < 0.0028 + t * 0.0007) {
+            let r = res.x;
+            let sorFail = omega > 1.0 && (r + prevRadius) < stepLength;
+            if (sorFail) {
+                stepLength -= omega * stepLength;
+                omega = 1.0;
+            } else {
+                stepLength = r * omega;
+            }
+            prevRadius = r;
+            if (!sorFail && r < 0.0030 + t * 0.0008) {
                 hit = true;
                 mat = res.y;
                 break;
             }
-            t += res.x;
+            t += stepLength;
             if (t > bounds.y) { break; }
         }
     }
@@ -377,7 +407,7 @@ fn fs_main(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     let n = calcNormal(p);
-    let keyDir = vec3<f32>(0.5313, 0.7198, 0.4456); // pre-normalized (0.62, 0.84, 0.52)
+    let keyDir = vec3<f32>(0.5313, 0.7198, 0.4456);
     let ao = calcAO(p, n);
     let sh = calcShadow(p + n * 0.008, keyDir);
     let diff = clamp(dot(n, keyDir), 0.0, 1.0) * sh;

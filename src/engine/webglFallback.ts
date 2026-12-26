@@ -51,7 +51,7 @@ uniform vec2 u_res;uniform float u_sliceY,u_yaw,u_pitch,u_zoom;uniform int u_mod
 out vec4 outColor;
 const vec3 V=vec3(.0196),S=vec3(1.),C=vec3(1.,0.,0.);
 float h21(vec2 p){vec2 q=fract(p*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
-vec2 iB(vec3 ro,vec3 rd,float r){float b=dot(ro,rd),c=dot(ro,ro)-r*r,h=b*b-c;if(h<0.)return vec2(-1.);float s=sqrt(h);return vec2(max(0.,-b-s),-b+s);}
+vec2 iB(vec3 ro,vec3 rd,vec3 mn,vec3 mx){vec3 inv=1./mix(rd,vec3(1e-5),lessThan(abs(rd),vec3(1e-5)));vec3 t0=(mn-ro)*inv,t1=(mx-ro)*inv,ts=min(t0,t1),tb=max(t0,t1);float tn=max(max(ts.x,ts.y),max(ts.z,0.)),tf=min(min(tb.x,tb.y),tb.z);return(tn>tf||tf<=0.)?vec2(-1.):vec2(tn,tf);}
 float sB(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
 float sCY(vec3 p,float r,float h){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
 float sCZ(vec3 p,float r,float h){vec2 d=abs(vec2(length(p.xy),p.z))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
@@ -119,8 +119,11 @@ vec3 ro=vec3(0.,.06,clamp(u_zoom,2.2,6.)),rd=normalize(vec3(uv,-1.95));
 float cy=u_trig.x,sy=u_trig.y,cp=u_trig.z,sp=u_trig.w;
 ro=vec3(ro.x,cp*ro.y-sp*ro.z,sp*ro.y+cp*ro.z);rd=vec3(rd.x,cp*rd.y-sp*rd.z,sp*rd.y+cp*rd.z);
 ro=vec3(cy*ro.x-sy*ro.z,ro.y,sy*ro.x+cy*ro.z);rd=normalize(vec3(cy*rd.x-sy*rd.z,rd.y,sy*rd.x+cy*rd.z));
-vec2 bd=iB(ro,rd,1.48);float t=bd.x,mt=0.;bool hit=false;
-if(bd.y>0.){for(int i=0;i<34;i++){vec2 r=mapScene(ro+rd*t,false);if(r.x<.0028+t*.0007){hit=true;mt=r.y;break;}t+=r.x;if(t>bd.y)break;}}
+vec3 bMn=u_geom==1?vec3(-1.04,-1.06,-1.04):u_geom==2?vec3(-1.02,-.94,-1.02):u_geom==3?vec3(-.66,-1.1,-.42):vec3(-1.12,-.96,-.92);
+vec3 bMx=u_geom==1?vec3(1.04,1.06,1.04):u_geom==2?vec3(1.02,.88,1.02):u_geom==3?vec3(.66,1.3,.42):vec3(1.12,.88,.92);
+if(u_sliceY<.995)bMx.y=min(bMx.y,mix(-.98,1.15,clamp(u_sliceY,0.,1.))+.025);
+vec2 bd=iB(ro,rd,bMn,bMx);float t=bd.x,mt=0.;bool hit=false;
+if(bd.y>0.){float om=1.38,pr=0.,sl=0.;for(int i=0;i<26;i++){vec2 r=mapScene(ro+rd*t,false);bool sf=om>1.&&(r.x+pr)<sl;if(sf){sl-=om*sl;om=1.;}else sl=r.x*om;pr=r.x;if(!sf&&r.x<.003+t*.0008){hit=true;mt=r.y;break;}t+=sl;if(t>bd.y)break;}}
 if(!hit){outColor=vec4(bgAtm(ro,rd,ivec2(gl_FragCoord.xy)),1.);return;}
 vec3 p=ro+rd*t;
 if(mt>1.5){if(abs(mapScene(p-vec3(0.,.015,0.),false).x)<.032){outColor=vec4(C,1.);return;}vec2 g=abs(fract(p.xz*8.)-.5);outColor=vec4(step(.45,max(g.x,g.y))>.5?S:V,1.);return;}
@@ -198,6 +201,7 @@ export function initWebGL2Fallback(
   let seeded = false;
   let stageMode: 0 | 1 = initialStageMode;
   let rafId: number | null = null;
+  let sleepTimer: number | null = null;
   let lastDrawTs = 0;
   let slowFrames = 0;
   let lastTelTs = 0;
@@ -245,14 +249,40 @@ export function initWebGL2Fallback(
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  const destroy = (): void => {
-    if (destroyed) return;
-    destroyed = true;
-    autoOrbit = false;
+  const cancelLoop = (): void => {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+    if (sleepTimer !== null) {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = null;
+    }
+  };
+
+  const scheduleNext = (delayMs = 0): void => {
+    if (destroyed || paused) return;
+    if (delayMs > 6) {
+      if (sleepTimer === null && rafId === null) {
+        sleepTimer = window.setTimeout(() => {
+          sleepTimer = null;
+          if (!destroyed && !paused && rafId === null) rafId = requestAnimationFrame(tick);
+        }, delayMs);
+      }
+      return;
+    }
+    if (sleepTimer !== null) {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = null;
+    }
+    if (rafId === null) rafId = requestAnimationFrame(tick);
+  };
+
+  const destroy = (): void => {
+    if (destroyed) return;
+    destroyed = true;
+    autoOrbit = false;
+    cancelLoop();
     canvas.style.imageRendering = '';
     gl.deleteProgram(prog);
     gl.deleteShader(vs);
@@ -265,9 +295,12 @@ export function initWebGL2Fallback(
 
     const passiveOrbitOnly = autoOrbit && !anyPending();
     const throttled = passiveOrbitOnly || scrolling;
-    if (throttled && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
-      rafId = requestAnimationFrame(tick);
-      return;
+    if (throttled) {
+      const elapsed = now - lastDrawTs;
+      if (elapsed < PASSIVE_ORBIT_INTERVAL_MS - 1.5) {
+        scheduleNext(Math.max(0, PASSIVE_ORBIT_INTERVAL_MS - elapsed - 4));
+        return;
+      }
     }
 
     const dtMs = Math.max(1, now - lastDrawTs);
@@ -323,22 +356,21 @@ export function initWebGL2Fallback(
       return;
     }
 
-    if (callbacks.onTelemetry && now - lastTelTs > 200) {
+    if (callbacks.onTelemetry && now - lastTelTs > 260) {
       lastTelTs = now;
       callbacks.onTelemetry(Math.min(240, Math.max(1, Math.round(1000 / dtMs))), false);
     }
-    rafId = requestAnimationFrame(tick);
+    scheduleNext((autoOrbit && !anyPending()) || scrolling ? PASSIVE_ORBIT_INTERVAL_MS - 6 : 0);
   };
 
   const syncLoop = (): void => {
     if (destroyed) return;
     const shouldRun = (autoOrbit || anyPending()) && !paused;
-    if (shouldRun && rafId === null) {
+    if (shouldRun) {
       if (lastDrawTs === 0) lastDrawTs = performance.now();
-      rafId = requestAnimationFrame(tick);
-    } else if (!shouldRun && rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+      scheduleNext(0);
+    } else {
+      cancelLoop();
       callbacks.onTelemetry?.(0, true);
     }
   };
@@ -389,9 +421,8 @@ export function initWebGL2Fallback(
     },
     setPaused: (nextPaused) => {
       paused = nextPaused;
-      if (paused && rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      if (paused) {
+        cancelLoop();
         callbacks.onTelemetry?.(0, true);
       } else {
         lastDrawTs = performance.now();

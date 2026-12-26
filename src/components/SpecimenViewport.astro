@@ -600,11 +600,27 @@ const treeRows = flattenSpatialTree(effectiveTree);
         footerIo.observe(footerEl);
       }
 
+      // Auto-freeze offscreen non-exhibition 3D chambers -> 0% GPU/CPU burn when scrolled past
+      let stageIo: IntersectionObserver | null = null;
+      if (!isExhibition && typeof IntersectionObserver !== 'undefined') {
+        stageIo = new IntersectionObserver(
+          (entries) => {
+            const visible = Boolean(entries[0]?.isIntersecting);
+            if (!visible) pauseLocks.add('offscreen');
+            else pauseLocks.delete('offscreen');
+            applyPauseState();
+          },
+          { threshold: 0.01 },
+        );
+        stageIo.observe(stage);
+      }
+
       window.addEventListener(
         'pagehide',
         () => {
           ro.disconnect();
           footerIo?.disconnect();
+          stageIo?.disconnect();
           ac.abort();
           worker?.terminate();
           glCtrl?.destroy();

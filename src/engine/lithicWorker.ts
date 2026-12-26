@@ -107,6 +107,7 @@ const offsetX: SpringChannel = createSpring(0.0);
 const offsetY: SpringChannel = createSpring(0.0);
 
 let rafId: number | null = null;
+let sleepTimer: number | null = null;
 let lastDrawTs = 0;
 let slowFrames = 0;
 let fastFrames = 0;
@@ -158,8 +159,35 @@ function recreateOffscreenTargets(physW: number, physH: number): void {
   });
 }
 
-function scheduleRender(): void {
-  if (!paused && !degrading && rafId === null) {
+function cancelScheduled(): void {
+  if (rafId !== null) {
+    self.cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  if (sleepTimer !== null) {
+    self.clearTimeout(sleepTimer);
+    sleepTimer = null;
+  }
+}
+
+function scheduleRender(delayMs = 0): void {
+  if (paused || degrading) return;
+  if (delayMs > 6) {
+    if (sleepTimer === null && rafId === null) {
+      sleepTimer = self.setTimeout(() => {
+        sleepTimer = null;
+        if (!paused && !degrading && rafId === null) {
+          rafId = self.requestAnimationFrame(renderFrame);
+        }
+      }, delayMs);
+    }
+    return;
+  }
+  if (sleepTimer !== null) {
+    self.clearTimeout(sleepTimer);
+    sleepTimer = null;
+  }
+  if (rafId === null) {
     if (lastDrawTs === 0) lastDrawTs = performance.now();
     rafId = self.requestAnimationFrame(renderFrame);
   }
@@ -202,10 +230,13 @@ function renderFrame(now: number): void {
   const passiveOrbitOnly = autoOrbit && !inArrival && !springsPending;
   const throttled = passiveOrbitOnly || scrolling;
 
-  // Pace passive orbit & active page scrolling at 30 FPS so browser scroll compositor stays 100% fluid
-  if (throttled && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
-    rafId = self.requestAnimationFrame(renderFrame);
-    return;
+  // Sleep between 30-FPS passive/scroll frames (eliminates 80%+ idle 144Hz/240Hz VSync wakeups)
+  if (throttled) {
+    const elapsed = now - lastDrawTs;
+    if (elapsed < PASSIVE_ORBIT_INTERVAL_MS - 1.5) {
+      scheduleRender(Math.max(0, PASSIVE_ORBIT_INTERVAL_MS - elapsed - 4));
+      return;
+    }
   }
 
   const dtMs = Math.max(1, now - lastDrawTs);
@@ -354,7 +385,16 @@ function renderFrame(now: number): void {
       const fps = Math.min(240, Math.max(1, Math.round(1000 / dtMs)));
       self.postMessage({ type: 'TELEMETRY', fps, idle: false, scale: currentScale() } satisfies WorkerOutboundMsg);
     }
-    rafId = self.requestAnimationFrame(renderFrame);
+    const nextPassive =
+      autoOrbit &&
+      !inArrival &&
+      !movingYaw &&
+      !movingPitch &&
+      !movingSlice &&
+      !movingZoom &&
+      !movingOffX &&
+      !movingOffY;
+    scheduleRender(nextPassive || scrolling ? PASSIVE_ORBIT_INTERVAL_MS - 6 : 0);
   }
 }
 
@@ -498,13 +538,12 @@ self.onmessage = (ev: MessageEvent<WorkerInboundMsg>) => {
     scheduleRender();
   } else if (msg.type === 'SET_PAUSED') {
     paused = msg.paused;
-    if (paused && rafId !== null) {
-      self.cancelAnimationFrame(rafId);
-      rafId = null;
+    if (paused) {
+      cancelScheduled();
       self.postMessage({ type: 'TELEMETRY', fps: 0, idle: true, scale: currentScale() } satisfies WorkerOutboundMsg);
-    } else if (!paused) {
+    } else {
       lastDrawTs = performance.now();
-      scheduleRender();
+      scheduleRender(0);
     }
   } else if (msg.type === 'SET_SCROLLING') {
     scrolling = msg.scrolling;

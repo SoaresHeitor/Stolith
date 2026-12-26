@@ -154,9 +154,42 @@ export function initCanvas3DFallback(
   let seeded = false;
   let stageMode: 0 | 1 = initialStageMode;
   let rafId: number | null = null;
+  let sleepTimer: number | null = null;
   let lastDrawTs = 0;
   let lastTelTs = 0;
   let destroyed = false;
+  // Preallocated flat projection buffers (zero per-frame vertex array GC churn)
+  let projX = new Float32Array(256);
+  let projY = new Float32Array(256);
+
+  const cancelLoop = (): void => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (sleepTimer !== null) {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = null;
+    }
+  };
+
+  const scheduleNext = (delayMs = 0): void => {
+    if (destroyed || paused) return;
+    if (delayMs > 6) {
+      if (sleepTimer === null && rafId === null) {
+        sleepTimer = window.setTimeout(() => {
+          sleepTimer = null;
+          if (!destroyed && !paused && rafId === null) rafId = requestAnimationFrame(tick);
+        }, delayMs);
+      }
+      return;
+    }
+    if (sleepTimer !== null) {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = null;
+    }
+    if (rafId === null) rafId = requestAnimationFrame(tick);
+  };
 
   const isPending = (s: SpringChannel): boolean =>
     Math.abs(s.val - s.target) >= SPRING_EPSILON || Math.abs(s.vel) >= SPRING_EPSILON;
@@ -214,7 +247,21 @@ export function initCanvas3DFallback(
     const cutY = -0.98 + (1.15 - -0.98) * Math.max(0, Math.min(1, sliceY.val));
     const slicing = sliceY.val < 0.995;
     const mesh = getMesh(geometryId);
-    const pv = mesh.v.map((p) => project(p[0], p[1], p[2], cy, sy, cp, sp, scale, ox, oy));
+    const vCount = mesh.v.length;
+    if (projX.length < vCount) {
+      projX = new Float32Array(vCount);
+      projY = new Float32Array(vCount);
+    }
+    for (let i = 0; i < vCount; i++) {
+      const p = mesh.v[i]!;
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp + zoom.val;
+      const inv = scale / Math.max(0.5, z2);
+      projX[i] = ox + x1 * inv;
+      projY[i] = oy - y2 * inv;
+    }
 
     ctx.lineWidth = renderMode === 1 ? 1.4 : 1;
     ctx.setLineDash(renderMode === 2 ? [3, 3] : []);
@@ -225,7 +272,8 @@ export function initCanvas3DFallback(
     const redPts: [number, number][] = [];
     for (const [ia, ib, acc] of mesh.e) {
       const va = mesh.v[ia]!, vb = mesh.v[ib]!;
-      let pa = pv[ia]!, pb = pv[ib]!;
+      let pax = projX[ia]!, pay = projY[ia]!;
+      let pbx = projX[ib]!, pby = projY[ib]!;
       if (slicing) {
         const aOut = va[1] > cutY, bOut = vb[1] > cutY;
         if (aOut && bOut) continue;
@@ -235,12 +283,12 @@ export function initCanvas3DFallback(
           const iz = va[2] + (vb[2] - va[2]) * t;
           const pi = project(ix, cutY, iz, cy, sy, cp, sp, scale, ox, oy);
           redPts.push([pi[0], pi[1]]);
-          if (aOut) pa = pi; else pb = pi;
+          if (aOut) { pax = pi[0]; pay = pi[1]; } else { pbx = pi[0]; pby = pi[1]; }
         }
       }
       if (acc === 0) {
-        ctx.moveTo(pa[0], pa[1]);
-        ctx.lineTo(pb[0], pb[1]);
+        ctx.moveTo(pax, pay);
+        ctx.lineTo(pbx, pby);
       }
     }
     ctx.stroke();
@@ -253,9 +301,8 @@ export function initCanvas3DFallback(
       if (acc !== 1) continue;
       const va = mesh.v[ia]!, vb = mesh.v[ib]!;
       if (slicing && va[1] > cutY && vb[1] > cutY) continue;
-      const pa = pv[ia]!, pb = pv[ib]!;
-      ctx.moveTo(pa[0], pa[1]);
-      ctx.lineTo(pb[0], pb[1]);
+      ctx.moveTo(projX[ia]!, projY[ia]!);
+      ctx.lineTo(projX[ib]!, projY[ib]!);
     }
     if (slicing) {
       const r = 1.05;
@@ -278,9 +325,9 @@ export function initCanvas3DFallback(
     if (renderMode === 2) {
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '8px ui-monospace, monospace';
-      for (let i = 0; i < pv.length; i += 2) {
+      for (let i = 0; i < vCount; i += 2) {
         if (slicing && mesh.v[i]![1] > cutY) continue;
-        ctx.fillText('+', pv[i]![0] - 2, pv[i]![1] + 2);
+        ctx.fillText('+', projX[i]! - 2, projY[i]! + 2);
       }
     }
   };
@@ -291,9 +338,12 @@ export function initCanvas3DFallback(
 
     const passiveOrbitOnly = autoOrbit && !anyPending();
     const throttled = passiveOrbitOnly || scrolling;
-    if (throttled && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
-      rafId = requestAnimationFrame(tick);
-      return;
+    if (throttled) {
+      const elapsed = now - lastDrawTs;
+      if (elapsed < PASSIVE_ORBIT_INTERVAL_MS - 1.5) {
+        scheduleNext(Math.max(0, PASSIVE_ORBIT_INTERVAL_MS - elapsed - 4));
+        return;
+      }
     }
 
     const dtMs = Math.max(1, now - lastDrawTs);
@@ -330,22 +380,21 @@ export function initCanvas3DFallback(
       return;
     }
 
-    if (onTelemetry && now - lastTelTs > 250) {
+    if (onTelemetry && now - lastTelTs > 260) {
       lastTelTs = now;
       onTelemetry(Math.min(120, Math.max(1, Math.round(1000 / dtMs))), false);
     }
-    rafId = requestAnimationFrame(tick);
+    scheduleNext((autoOrbit && !anyPending()) || scrolling ? PASSIVE_ORBIT_INTERVAL_MS - 6 : 0);
   };
 
   const syncLoop = (): void => {
     if (destroyed) return;
     const shouldRun = (autoOrbit || anyPending()) && !paused;
-    if (shouldRun && rafId === null) {
+    if (shouldRun) {
       if (lastDrawTs === 0) lastDrawTs = performance.now();
-      rafId = requestAnimationFrame(tick);
-    } else if (!shouldRun && rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+      scheduleNext(0);
+    } else {
+      cancelLoop();
       onTelemetry?.(0, true);
     }
   };
@@ -390,9 +439,8 @@ export function initCanvas3DFallback(
     },
     setPaused: (p) => {
       paused = p;
-      if (paused && rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      if (paused) {
+        cancelLoop();
         onTelemetry?.(0, true);
       } else {
         lastDrawTs = performance.now();
@@ -411,7 +459,7 @@ export function initCanvas3DFallback(
     destroy: () => {
       destroyed = true;
       autoOrbit = false;
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      cancelLoop();
     },
   };
 }
