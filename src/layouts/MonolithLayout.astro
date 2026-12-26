@@ -5,6 +5,7 @@ import CommandMatrix from '../components/CommandMatrix.astro';
 import BetaAccessModal from '../components/BetaAccessModal.astro';
 import { ARCHITECT_PROFILE } from '../data/architect';
 import { loadLedgerSnapshot } from '../core/ledgerSnapshot';
+import Analytics from '@vercel/analytics/astro';
 
 interface Props {
   title: string;
@@ -39,6 +40,7 @@ const ledger = await loadLedgerSnapshot();
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23050505'/%3E%3Crect x='3' y='2' width='10' height='12' fill='none' stroke='%23FFFFFF' stroke-width='1.5'/%3E%3Cline x1='1' y1='8' x2='15' y2='8' stroke='%23FF0000' stroke-width='1.5'/%3E%3C/svg%3E" />
     <title>{title}</title>
+    <Analytics />
   </head>
   <body
     class="min-h-screen flex flex-col bg-void text-signal antialiased"
