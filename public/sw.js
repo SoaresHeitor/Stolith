@@ -59,9 +59,13 @@ self.addEventListener('fetch', (event) => {
 
   const isHtmlNav =
     req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  const isFreshData =
+    url.pathname.startsWith('/i18n/') ||
+    url.pathname === '/semantic-index.json' ||
+    url.pathname.endsWith('.json');
 
-  if (isHtmlNav) {
-    // Network-first for HTML navigations with offline cache fallback
+  if (isHtmlNav || isFreshData) {
+    // Network-first for HTML navigations & i18n/JSON packs with offline cache fallback
     event.respondWith(
       fetch(req)
         .then((res) => {

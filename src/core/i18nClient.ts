@@ -44,7 +44,7 @@ async function fetchDictionary(locale: LocaleCode): Promise<ClientDict | null> {
   const cached = cache.get(locale);
   if (cached) return cached;
   try {
-    const res = await fetch(`/i18n/${locale}.json`, { cache: 'force-cache' });
+    const res = await fetch(`/i18n/${locale}.json`, { cache: 'no-cache' });
     if (!res.ok) return null;
     const data = (await res.json()) as ClientDict;
     cache.set(locale, data);

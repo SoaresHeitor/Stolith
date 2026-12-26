@@ -93,12 +93,28 @@ describe('STOLITH v6.0 Core Modules', () => {
           vec: encodeQuantizedVector('INDEX home overview demiarch erudia agon kithord monuments', 32),
         },
         {
+          id: 'slice-kithord-v2-1',
+          kind: 'slice',
+          title: 'Kithord v14.0 // Physical String Synthesis',
+          subtitle: 'WebAssembly Audio Engine',
+          href: '/node/kithord-v2#waveguide',
+          vec: encodeQuantizedVector('Kithord v14.0 Physical String Synthesis WebAssembly', 32),
+        },
+        {
           id: 'node-kithord-v2',
           kind: 'node',
           title: 'RANK-04 Kithord v14.0',
           subtitle: 'WebGPU 3D Guitar Studio & Audio DSP',
           href: '/node/kithord-v2',
           vec: encodeQuantizedVector('node-kithord-v2 RANK-04 Kithord v14.0 WebGPU Guitar', 32),
+        },
+        {
+          id: 'slice-demiarch-native-3',
+          kind: 'slice',
+          title: 'DemiarchNative // Procedural World & Audit Trail',
+          subtitle: 'Deterministic Terrain',
+          href: '/node/demiarch-native#world',
+          vec: encodeQuantizedVector('DemiarchNative Procedural World Deterministic Terrain', 32),
         },
         {
           id: 'node-demiarch-native',

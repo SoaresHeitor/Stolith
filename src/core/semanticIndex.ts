@@ -96,15 +96,16 @@ export function searchSemanticIndex(
   const queryVec = encodeQuantizedVector(cleaned, index.dim);
   const scored = index.entries.map((entry) => {
     const titleLower = entry.title.toLowerCase();
+    const titleCore = titleLower.replace(/^rank-\d+\s+/, '');
     const idLower = entry.id.toLowerCase();
     const subLower = entry.subtitle.toLowerCase();
     const titleMatch = titleLower.includes(cleaned);
     const idMatch = idLower.includes(cleaned);
     const titleBoost = titleMatch ? 1.25 : 0;
-    const prefixBoost = titleLower.startsWith(cleaned) ? 0.35 : 0;
+    const prefixBoost = titleLower.startsWith(cleaned) || titleCore.startsWith(cleaned) ? 0.35 : 0;
     const idBoost = idMatch ? 0.85 : 0;
     const subBoost = subLower.includes(cleaned) ? 0.30 : 0;
-    const nodePriority = entry.kind === 'node' && (titleMatch || idMatch) ? 0.55 : 0;
+    const nodePriority = entry.kind === 'node' && (titleMatch || idMatch) ? 1.15 : 0;
     const vecScore = cosineSimilarityInt8(queryVec, entry.vec);
     return { entry, score: vecScore + titleBoost + prefixBoost + idBoost + subBoost + nodePriority };
   });
