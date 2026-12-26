@@ -315,6 +315,36 @@ export const en = {
   'inv.8.s': 'Per-route initial JS <= 12 KB gzip, 3D Worker <= 45 KB gzip, DOM-safe rendering (zero innerHTML), and dynamic Air-Gap export.',
   'inv.9.t': 'Repo Hygiene, IP Protection & Anti-Slop Gauntlet',
   'inv.9.s': 'Automated gauntlet verifies zero dead modules, zero broken links, and zero leaked private source paths or build secrets.',
+
+  // GATED BETA ACCESS
+  'idx.badgeBeta': 'PUBLIC BETA',
+  'idx.requestBeta': 'Request Beta Access →',
+  'prj.beta': 'Beta →',
+  'node.requestBeta': 'Request Beta Access →',
+  'node.betaBannerTitle': 'CLOSED-WAVE PUBLIC BETA // ACCESS ON REQUEST',
+  'node.betaBannerBody':
+    'Hardened Windows x64 portable build (~1.1 MB). Request access to join the beta cohort, receive the verified package, and validate its SHA-256 below.',
+  'node.betaShaLabel': 'OFFICIAL PACKAGE SHA-256',
+  'vlt.statusBeta': 'BETA // ON REQUEST',
+  'vlt.requestBeta': 'Request Beta →',
+  'bm.title': 'BETA ACCESS REQUEST // COHORT INTAKE',
+  'bm.subtitle':
+    'Source code remains private. Approved testers receive the hardened portable build directly and can verify its SHA-256 locally on STOLITH.',
+  'bm.fieldName': 'Name or Handle',
+  'bm.fieldNamePh': 'Your name, handle, or Discord tag',
+  'bm.fieldOs': 'Operating System',
+  'bm.fieldGpu': 'GPU / Hardware',
+  'bm.fieldGpuPh': 'e.g. RTX 4070, RX 7800 XT, Intel Iris Xe',
+  'bm.fieldUse': 'Testing Focus / Use Case',
+  'bm.fieldUsePh': 'What workflows or apps do you want to test inside Demiarch?',
+  'bm.terms':
+    'I understand this is a confidential pre-release beta (no redistribution or reverse engineering) and I will report hardware feedback.',
+  'bm.previewLabel': 'STRUCTURED REQUEST PAYLOAD (ZERO SERVER)',
+  'bm.sendEmail': 'Open Email Request ↗',
+  'bm.copyRequest': 'Copy Request Text',
+  'bm.copied': 'Copied to Clipboard',
+  'bm.termsRequired': 'Accept the beta confidentiality terms above to continue.',
+  'bm.verifyHint': 'Already received the ZIP? Verify its SHA-256 locally in the Vault.',
 } as const;
 
 export type I18nKey = keyof typeof en;

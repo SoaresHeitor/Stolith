@@ -64,10 +64,10 @@ function generateLlmsFullTxt(): string {
         : node.publicRepositoryUrl ?? 'PUBLIC';
     const artifactLines =
       node.artifacts.length > 0
-        ? node.artifacts.map(
-            (a) =>
-              `  - \`${a.platform}\`: ${a.label} (\`${a.filename}\`, ${a.kind}) - ${a.href} | SHA-256: \`${a.verifiedSha256 ?? 'live'}\``,
-          )
+        ? node.artifacts.map((a) => {
+            const loc = a.kind === 'GATED_BETA_PACKAGE' ? 'Gated Beta (Access on Request)' : a.href;
+            return `  - \`${a.platform}\`: ${a.label} (\`${a.filename}\`, ${a.kind}) - ${loc} | SHA-256: \`${a.verifiedSha256 ?? 'live'}\``;
+          })
         : ['  - No public staged binary attached.'];
 
     sections.push(

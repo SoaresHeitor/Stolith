@@ -98,6 +98,39 @@ describe('StolithManifestV6Schema & SOVEREIGN_SUITE', () => {
         ],
       }).success,
     ).toBe(false);
+
+    // GATED_BETA_PACKAGE must use #request-beta and a real non-null SHA-256
+    expect(
+      StolithManifestV6Schema.safeParse({
+        ...demiarch,
+        artifacts: [
+          {
+            platform: 'windows',
+            label: 'Leaked Gated URL',
+            filename: 'Demiarch-Beta-v33.0-win-x64.zip',
+            href: '/releases/Demiarch-Beta-v33.0-win-x64.zip',
+            kind: 'GATED_BETA_PACKAGE',
+            verifiedSha256: 'd0ca1393826701c4550c1f6d41feb790e844447e1af9e486d4c0ee6ac8a6eac7',
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      StolithManifestV6Schema.safeParse({
+        ...demiarch,
+        artifacts: [
+          {
+            platform: 'windows',
+            label: 'Missing Gated SHA',
+            filename: 'Demiarch-Beta-v33.0-win-x64.zip',
+            href: '#request-beta',
+            kind: 'GATED_BETA_PACKAGE',
+            verifiedSha256: null,
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects dead Cloudflare URLs and inconsistent provingGround', () => {

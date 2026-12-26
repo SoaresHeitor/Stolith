@@ -91,6 +91,8 @@ const osFilters = [
             {publicSuite.map((node) => {
               const platformTokens = node.platforms.map((p) => p.toLowerCase()).join(',');
               const firstStaged = node.artifacts.find((a) => a.kind === 'LOCAL_STAGED_BINARY');
+              const gatedBeta = node.artifacts.find((a) => a.kind === 'GATED_BETA_PACKAGE');
+              const activeSha = firstStaged?.verifiedSha256 ?? gatedBeta?.verifiedSha256 ?? null;
               return (
                 <tr
                   data-download-row
@@ -124,12 +126,14 @@ const osFilters = [
                       <span class="px-2 py-0.5 bg-signal text-void font-bold" data-i18n="vlt.statusLive">LIVE_PUBLIC</span>
                     ) : firstStaged ? (
                       <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="vlt.statusStaged">LOCAL_STAGED</span>
+                    ) : gatedBeta ? (
+                      <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="vlt.statusBeta">BETA // ON REQUEST</span>
                     ) : (
                       <span class="text-[var(--color-signal-dim)]" data-i18n="vlt.statusPrivate">PRIVATE REPOSITORY // CLEARANCE REQUIRED</span>
                     )}
                   </td>
-                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] text-[var(--color-signal-dim)]" data-i18n={firstStaged?.verifiedSha256 ? undefined : node.liveDeploymentUrl ? 'vlt.shaLive' : 'vlt.shaPrivate'}>
-                    {firstStaged?.verifiedSha256 ?? (node.liveDeploymentUrl ? 'Live web app' : 'Private vault')}
+                  <td class="px-5 py-3.5 border-r border-[var(--color-line)] font-mono text-[10px] text-[var(--color-signal-dim)] break-all max-w-[260px]" data-i18n={activeSha ? undefined : node.liveDeploymentUrl ? 'vlt.shaLive' : 'vlt.shaPrivate'}>
+                    {activeSha ?? (node.liveDeploymentUrl ? 'Live web app' : 'Private vault')}
                   </td>
                   <td class="px-5 py-3.5 whitespace-nowrap">
                     {node.liveDeploymentUrl ? (
@@ -143,9 +147,18 @@ const osFilters = [
                         Open Live &nearr;
                       </a>
                     ) : firstStaged ? (
-                      <a href={firstStaged.href} class="stolith-btn" data-i18n="vlt.download">
+                      <a href={firstStaged.href} download={firstStaged.filename} class="stolith-btn" data-i18n="vlt.download">
                         Download &darr;
                       </a>
+                    ) : gatedBeta ? (
+                      <button
+                        type="button"
+                        data-request-beta={node.id}
+                        class="stolith-btn-primary"
+                        data-i18n="vlt.requestBeta"
+                      >
+                        Request Beta &rarr;
+                      </button>
                     ) : (
                       <a href={`/node/${node.id}`} class="stolith-btn" data-i18n="vlt.dossier">
                         Dossier &rarr;

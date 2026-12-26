@@ -301,4 +301,34 @@ export const ja: TranslationDict = {
   'inv.8.s': '初期JSは各ルート12KB gzip以下、3D Workerは45KB gzip以下、innerHTML禁止。',
   'inv.9.t': '衛生管理・IP保護 & Gauntlet検証',
   'inv.9.s': '未使用モジュール・リンク切れ・内部パスや機密情報の漏洩ゼロを自動検証。',
+
+  // GATED BETA ACCESS
+  'idx.badgeBeta': 'パブリックベータ',
+  'idx.requestBeta': 'ベータアクセスを申請 →',
+  'prj.beta': 'ベータ →',
+  'node.requestBeta': 'ベータアクセスを申請 →',
+  'node.betaBannerTitle': '招待制パブリックベータ // 申請ベース配布',
+  'node.betaBannerBody':
+    '強化済み Windows x64 ポータブル版（約1.1 MB）。アクセス申請でベータコホートに参加し、検証済みパッケージを受け取り、下で SHA-256 を検証できます。',
+  'node.betaShaLabel': '公式パッケージ SHA-256',
+  'vlt.statusBeta': 'ベータ // 申請制',
+  'vlt.requestBeta': 'ベータ申請 →',
+  'bm.title': 'ベータアクセス申請 // コホート受付',
+  'bm.subtitle':
+    'ソースコードは非公開です。承認されたテスターへ強化済みポータブルビルドを直接配布し、STOLITH 上でローカルに SHA-256 を検証できます。',
+  'bm.fieldName': 'お名前 / ハンドル名',
+  'bm.fieldNamePh': 'お名前、ハンドル名、または Discord タグ',
+  'bm.fieldOs': 'OS 環境',
+  'bm.fieldGpu': 'GPU / ハードウェア',
+  'bm.fieldGpuPh': '例: RTX 4070, RX 7800 XT, Intel Iris Xe',
+  'bm.fieldUse': 'テスト予定の用途',
+  'bm.fieldUsePh': 'Demiarch 内で検証したいアプリやワークフローをご記入ください',
+  'bm.terms':
+    '機密性の高い事前ベータ版であること（再配布・リバースエンジニアリング禁止）を理解し、動作フィードバックを報告します。',
+  'bm.previewLabel': '構造化申請テキスト（サーバー不要）',
+  'bm.sendEmail': 'メール申請を開く ↗',
+  'bm.copyRequest': '申請テキストをコピー',
+  'bm.copied': 'クリップボードにコピーしました',
+  'bm.termsRequired': '続行するには上記のベータ機密条件に同意してください。',
+  'bm.verifyHint': 'ZIP を受け取り済みですか？Vault でローカルに SHA-256 を検証できます。',
 };

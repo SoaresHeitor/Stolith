@@ -157,6 +157,7 @@ const CHOREOGRAPHY = [
             : 0;
       const featuredPlates = node.evidence.slice(0, 3);
       const isRight = choreo.align === 'right';
+      const gatedBeta = node.artifacts.find((a) => a.kind === 'GATED_BETA_PACKAGE');
       return (
         <section
           id={`chapter-0${idx + 1}`}
@@ -201,6 +202,8 @@ const CHOREOGRAPHY = [
                 </div>
                 {node.liveDeploymentUrl ? (
                   <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="idx.badgeLive">LIVE WEB</span>
+                ) : gatedBeta ? (
+                  <span class="px-2 py-0.5 border border-signal text-signal font-bold" data-i18n="idx.badgeBeta">PUBLIC BETA</span>
                 ) : node.doctrineCritical ? (
                   <span class="px-2 py-0.5 border border-critical text-critical font-bold" data-i18n="idx.badgeLock">3-COLOR LOCK</span>
                 ) : (
@@ -262,7 +265,17 @@ const CHOREOGRAPHY = [
               </div>
 
               <div class="mt-6 pt-5 border-t border-[var(--color-line)] flex flex-wrap items-center gap-2.5">
-                <a href={`/node/${node.id}`} class="stolith-btn-primary" data-i18n="idx.openDossier">
+                {gatedBeta && (
+                  <button
+                    type="button"
+                    data-request-beta={node.id}
+                    class="stolith-btn-primary"
+                    data-i18n="idx.requestBeta"
+                  >
+                    Request Beta Access &rarr;
+                  </button>
+                )}
+                <a href={`/node/${node.id}`} class={gatedBeta ? 'stolith-btn' : 'stolith-btn-primary'} data-i18n="idx.openDossier">
                   Open Dossier &rarr;
                 </a>
                 {node.liveDeploymentUrl && (

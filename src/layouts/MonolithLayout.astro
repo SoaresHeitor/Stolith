@@ -2,6 +2,7 @@
 import '../styles/imperial.css';
 import MonolithHeader from '../components/MonolithHeader.astro';
 import CommandMatrix from '../components/CommandMatrix.astro';
+import BetaAccessModal from '../components/BetaAccessModal.astro';
 import { ARCHITECT_PROFILE } from '../data/architect';
 import { loadLedgerSnapshot } from '../core/ledgerSnapshot';
 
@@ -99,6 +100,7 @@ const ledger = await loadLedgerSnapshot();
     </footer>
 
     <CommandMatrix />
+    <BetaAccessModal />
 
     <script>
       import { lithicAudio } from '../core/lithicAudio';

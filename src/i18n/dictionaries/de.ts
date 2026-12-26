@@ -301,4 +301,34 @@ export const de: TranslationDict = {
   'inv.8.s': 'Initiales JS <= 12 KB gzip pro Route, 3D-Worker <= 45 KB gzip, kein innerHTML und dynamischer Air-Gap-Export.',
   'inv.9.t': 'Hygiene, IP-Schutz & Anti-Slop-Gauntlet',
   'inv.9.s': 'Automatisierte Prüfung sichert null tote Module, null defekte Links und null geleakte Dateipfade oder Geheimnisse.',
+
+  // GATED BETA ACCESS
+  'idx.badgeBeta': 'PUBLIC BETA',
+  'idx.requestBeta': 'Beta-Zugang anfragen →',
+  'prj.beta': 'Beta →',
+  'node.requestBeta': 'Beta-Zugang anfragen →',
+  'node.betaBannerTitle': 'GESCHLOSSENE BETA-WELLE // ZUGANG AUF ANFRAGE',
+  'node.betaBannerBody':
+    'Gehärteter portabler Windows-x64-Build (~1,1 MB). Fragen Sie Zugang zur Beta-Kohorte an, erhalten Sie das verifizierte Paket und prüfen Sie den SHA-256 unten.',
+  'node.betaShaLabel': 'OFFIZIELLER PAKET-SHA-256',
+  'vlt.statusBeta': 'BETA // AUF ANFRAGE',
+  'vlt.requestBeta': 'Beta anfragen →',
+  'bm.title': 'BETA-ZUGANGSANFRAGE // KOHORTENAUFNAHME',
+  'bm.subtitle':
+    'Der Quellcode bleibt privat. Zugelassene Tester erhalten den gehärteten Build direkt und können den SHA-256 lokal auf STOLITH verifizieren.',
+  'bm.fieldName': 'Name oder Handle',
+  'bm.fieldNamePh': 'Ihr Name, Handle oder Discord-Tag',
+  'bm.fieldOs': 'Betriebssystem',
+  'bm.fieldGpu': 'GPU / Hardware',
+  'bm.fieldGpuPh': 'z. B. RTX 4070, RX 7800 XT, Intel Iris Xe',
+  'bm.fieldUse': 'Testfokus / Anwendungsfall',
+  'bm.fieldUsePh': 'Welche Workflows oder Apps möchten Sie in Demiarch testen?',
+  'bm.terms':
+    'Mir ist bewusst, dass dies eine vertrauliche Vorab-Beta ist (keine Weiterverbreitung oder Reverse Engineering) und ich Hardware-Feedback teile.',
+  'bm.previewLabel': 'STRUKTURIERTE ANFRAGE (ZERO SERVER)',
+  'bm.sendEmail': 'E-Mail-Anfrage öffnen ↗',
+  'bm.copyRequest': 'Anfragetext kopieren',
+  'bm.copied': 'In die Zwischenablage kopiert',
+  'bm.termsRequired': 'Akzeptieren Sie oben die Beta-Vertraulichkeitsbedingungen.',
+  'bm.verifyHint': 'ZIP bereits erhalten? SHA-256 lokal im Vault prüfen.',
 };

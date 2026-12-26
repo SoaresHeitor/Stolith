@@ -158,7 +158,9 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
             </tr>
           </thead>
           <tbody>
-            {SOVEREIGN_SUITE.map((node) => (
+            {SOVEREIGN_SUITE.map((node) => {
+              const gatedBeta = node.artifacts.find((a) => a.kind === 'GATED_BETA_PACKAGE');
+              return (
               <tr
                 class="border-b border-[var(--color-line)] last:border-b-0 hover:bg-[var(--color-surface)]"
                 data-row-code={node.nodeCode}
@@ -187,8 +189,8 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
                 <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-signal">
                   {node.evidence.length} <span data-i18n={node.evidence.length === 1 ? 'prj.shot' : 'prj.shots'}>shot{node.evidence.length === 1 ? '' : 's'}</span>
                 </td>
-                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-dim)]" data-i18n={node.liveDeploymentUrl ? 'idx.badgeLive' : 'idx.badgePrivate'}>
-                  {node.liveDeploymentUrl ? 'LIVE WEB' : 'PRIVATE VAULT'}
+                <td class="px-5 py-4 border-r border-[var(--color-line)] font-mono whitespace-nowrap text-[var(--color-signal-dim)]" data-i18n={node.liveDeploymentUrl ? 'idx.badgeLive' : gatedBeta ? 'idx.badgeBeta' : 'idx.badgePrivate'}>
+                  {node.liveDeploymentUrl ? 'LIVE WEB' : gatedBeta ? 'PUBLIC BETA' : 'PRIVATE VAULT'}
                 </td>
                 <td class="px-5 py-4 whitespace-nowrap font-mono">
                   <div class="flex items-center gap-3">
@@ -196,10 +198,14 @@ const nodeMetaPayload = SOVEREIGN_SUITE.map((n) => ({
                     {node.liveDeploymentUrl && (
                       <a href={node.liveDeploymentUrl} target="_blank" rel="noopener noreferrer" class="text-[var(--color-signal-dim)] hover:text-signal" data-i18n="prj.live">Live &nearr;</a>
                     )}
+                    {gatedBeta && (
+                      <button type="button" data-request-beta={node.id} class="text-signal hover:underline cursor-pointer uppercase" data-i18n="prj.beta">Beta &rarr;</button>
+                    )}
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

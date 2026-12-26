@@ -73,12 +73,15 @@ export function buildArchitectureBrief(nodes: readonly ExportableManifest[]): st
     lines.push(`- Stack: ${n.stack.join(', ')}`);
     lines.push(`- Monument: ${n.spatial3d.monumentTitle}`);
     lines.push('- Source & Build Pipeline: Withheld (Private Vault / IP Protection)');
-    const staged = n.artifacts.filter((a) => a.kind === 'LOCAL_STAGED_BINARY');
+    const staged = n.artifacts.filter(
+      (a) => a.kind === 'LOCAL_STAGED_BINARY' || a.kind === 'GATED_BETA_PACKAGE',
+    );
     if (staged.length > 0) {
-      lines.push('- Staged Local Binaries:');
+      lines.push('- Verified Binary Releases:');
       for (const a of staged) {
+        const accessNote = a.kind === 'GATED_BETA_PACKAGE' ? 'GATED BETA — ACCESS ON REQUEST' : a.href;
         lines.push(
-          `  - [${a.platform.toUpperCase()}] ${a.filename} (${a.href}) SHA-256: ${a.verifiedSha256 ?? 'UNCOMPUTED'}`,
+          `  - [${a.platform.toUpperCase()}] ${a.filename} (${accessNote}) SHA-256: ${a.verifiedSha256 ?? 'UNCOMPUTED'}`,
         );
       }
     }

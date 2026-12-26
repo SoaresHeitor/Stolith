@@ -33,7 +33,16 @@ const RAW_SUITE: readonly StolithManifestV6[] = [
         command: 'echo "Build pipeline withheld - private vault clearance required."',
       },
     ],
-    artifacts: [],
+    artifacts: [
+      {
+        platform: 'windows',
+        label: 'Windows x64 Public Beta (Portable ZIP · Access on Request)',
+        filename: 'Demiarch-Beta-v33.0-win-x64.zip',
+        href: '#request-beta',
+        kind: 'GATED_BETA_PACKAGE',
+        verifiedSha256: 'd0ca1393826701c4550c1f6d41feb790e844447e1af9e486d4c0ee6ac8a6eac7',
+      },
+    ],
     evidence: [
       {
         id: 'demiarch-palace-nave',

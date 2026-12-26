@@ -115,6 +115,14 @@ async function runGauntlet(): Promise<void> {
             failures.push(`[TIER-2 FRACTURE] SHA-256 mismatch for ${art.href}`);
           }
         }
+      } else if (art.kind === 'GATED_BETA_PACKAGE') {
+        if (art.href !== '#request-beta' || !art.verifiedSha256) {
+          failures.push(`[TIER-2 FRACTURE] Invalid GATED_BETA_PACKAGE contract on ${node.id}`);
+        }
+        const leakedPublicPath = path.resolve('public/releases', art.filename);
+        if (fs.existsSync(leakedPublicPath)) {
+          failures.push(`[IP-LEAK FRACTURE] Gated beta package must NOT exist in public/releases/: ${art.filename}`);
+        }
       }
     }
   }

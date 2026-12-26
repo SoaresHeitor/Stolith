@@ -33,10 +33,10 @@ export function buildAirGapSnapshotHtml(
       const artifactItems =
         n.artifacts.length > 0
           ? n.artifacts
-              .map(
-                (a) =>
-                  `<li><code>${escapeHtml(a.platform.toUpperCase())}</code> - ${escapeHtml(a.label)} (<code>${escapeHtml(a.filename)}</code> · ${escapeHtml(a.kind)})<br><code>REF: ${escapeHtml(a.href)}</code><br><code>SHA-256: ${escapeHtml(a.verifiedSha256 ?? 'LIVE WEB DEPLOYMENT')}</code></li>`,
-              )
+              .map((a) => {
+                const refLabel = a.kind === 'GATED_BETA_PACKAGE' ? 'ACCESS ON REQUEST (GATED BETA)' : a.href;
+                return `<li><code>${escapeHtml(a.platform.toUpperCase())}</code> - ${escapeHtml(a.label)} (<code>${escapeHtml(a.filename)}</code> · ${escapeHtml(a.kind)})<br><code>REF: ${escapeHtml(refLabel)}</code><br><code>SHA-256: ${escapeHtml(a.verifiedSha256 ?? 'LIVE WEB DEPLOYMENT')}</code></li>`;
+              })
               .join('')
           : '<li><code>PRIVATE_VAULT</code> - No public staged binary attached.</li>';
 

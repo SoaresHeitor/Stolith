@@ -301,4 +301,34 @@ export const it: TranslationDict = {
   'inv.8.s': 'JS iniziale <= 12 KB gzip per rotta, Worker 3D <= 45 KB gzip, zero innerHTML ed export Air-Gap dinamico.',
   'inv.9.t': 'Igiene, Protezione PI e Gauntlet Anti-Slop',
   'inv.9.s': 'Verifica automatica: zero moduli inutilizzati, zero link rotti e zero fughe di percorsi o segreti.',
+
+  // GATED BETA ACCESS
+  'idx.badgeBeta': 'BETA PUBBLICA',
+  'idx.requestBeta': 'Richiedi Accesso Beta →',
+  'prj.beta': 'Beta →',
+  'node.requestBeta': 'Richiedi Accesso Beta →',
+  'node.betaBannerTitle': 'BETA A ONDATE CHIUSE // ACCESSO SU RICHIESTA',
+  'node.betaBannerBody':
+    'Build portatile Windows x64 rinforzata (~1,1 MB). Richiedi l’accesso per entrare nella coorte beta, ricevere il pacchetto verificato e validarne lo SHA-256 qui sotto.',
+  'node.betaShaLabel': 'SHA-256 UFFICIALE DEL PACCHETTO',
+  'vlt.statusBeta': 'BETA // SU RICHIESTA',
+  'vlt.requestBeta': 'Richiedi Beta →',
+  'bm.title': 'RICHIESTA ACCESSO BETA // AMMISSIONE COORTE',
+  'bm.subtitle':
+    'Il codice sorgente resta privato. I tester approvati ricevono direttamente il pacchetto portatile rinforzato e possono verificarne lo SHA-256 localmente su STOLITH.',
+  'bm.fieldName': 'Nome o Handle',
+  'bm.fieldNamePh': 'Il tuo nome, nickname o tag Discord',
+  'bm.fieldOs': 'Sistema Operativo',
+  'bm.fieldGpu': 'GPU / Hardware',
+  'bm.fieldGpuPh': 'es. RTX 4070, RX 7800 XT, Intel Iris Xe',
+  'bm.fieldUse': 'Focus di Test / Caso d’Uso',
+  'bm.fieldUsePh': 'Quali flussi di lavoro o app vuoi testare dentro Demiarch?',
+  'bm.terms':
+    'Comprendo che questa è una beta riservata (nessuna ridistribuzione o reverse engineering) e segnalerò feedback hardware.',
+  'bm.previewLabel': 'RICHIESTA STRUTTURATA (ZERO SERVER)',
+  'bm.sendEmail': 'Apri Richiesta Email ↗',
+  'bm.copyRequest': 'Copia Testo Richiesta',
+  'bm.copied': 'Copiato negli Appunti',
+  'bm.termsRequired': 'Accetta i termini di riservatezza beta sopra per continuare.',
+  'bm.verifyHint': 'Hai già ricevuto lo ZIP? Verifica lo SHA-256 localmente nel Vault.',
 };

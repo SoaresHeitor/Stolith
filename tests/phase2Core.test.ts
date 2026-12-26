@@ -45,8 +45,12 @@ describe('STOLITH v6.0 Core Modules', () => {
     ]);
     expect(customMatches[0]?.nodeId).toBe('demiarch-native');
 
-    // Honest default suite has zero fabricated release digests
-    expect(extractKnownDigests(SOVEREIGN_SUITE)).toEqual([]);
+    // Suite publishes only real sealed beta/release digests (zero fabricated placeholders)
+    const knownDigests = extractKnownDigests(SOVEREIGN_SUITE);
+    expect(knownDigests.length).toBeGreaterThanOrEqual(1);
+    const demiarchDigest = knownDigests.find((d) => d.nodeId === 'demiarch-native');
+    expect(demiarchDigest?.filename).toBe('Demiarch-Beta-v33.0-win-x64.zip');
+    expect(demiarchDigest?.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('semanticIndex encodes int8 vectors and ranks matching entries first', () => {

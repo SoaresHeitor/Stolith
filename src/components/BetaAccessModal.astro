@@ -1,0 +1,289 @@
+---
+import { ARCHITECT_PROFILE } from '../data/architect';
+import { SOVEREIGN_SUITE } from '../data/sovereignSuite';
+
+const gatedNodes = SOVEREIGN_SUITE.map((n) => {
+  const beta = n.artifacts.find((a) => a.kind === 'GATED_BETA_PACKAGE');
+  return beta
+    ? {
+        id: n.id,
+        name: n.name,
+        version: n.version,
+        platform: beta.platform,
+        filename: beta.filename,
+        sha256: beta.verifiedSha256 ?? '',
+      }
+    : null;
+}).filter((x): x is NonNullable<typeof x> => x !== null);
+
+const defaultBeta = gatedNodes[0] ?? {
+  id: 'demiarch-native',
+  name: 'DemiarchNative',
+  version: '33.0',
+  platform: 'windows',
+  filename: 'Demiarch-Beta-v33.0-win-x64.zip',
+  sha256: '',
+};
+---
+
+<div
+  id="beta-access-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="STOLITH Beta Access Request"
+  data-contact-email={ARCHITECT_PROFILE.email}
+  data-default-node={defaultBeta.id}
+  class="hidden fixed inset-0 z-50 bg-void/95 flex items-center justify-center p-4 overflow-y-auto"
+>
+  <div class="w-full max-w-xl border border-signal bg-void text-signal my-auto">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--color-line)] font-mono text-[11px] tracking-[0.14em] uppercase">
+      <span class="font-bold text-signal" data-i18n="bm.title">BETA ACCESS REQUEST // COHORT INTAKE</span>
+      <button
+        type="button"
+        id="beta-modal-close"
+        class="px-2 py-0.5 border border-[var(--color-line-strong)] hover:bg-signal hover:text-void cursor-pointer"
+      >
+        ESC
+      </button>
+    </div>
+
+    <div class="p-5 md:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--color-line)] font-mono text-[11px]">
+        <span class="font-bold text-signal" id="beta-modal-target">
+          {defaultBeta.name} v{defaultBeta.version} · {defaultBeta.filename}
+        </span>
+        <span class="px-2 py-0.5 border border-signal text-signal text-[10px] uppercase" data-i18n="idx.badgeBeta">
+          PUBLIC BETA
+        </span>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[var(--color-signal-body)]" data-i18n="bm.subtitle">
+        Source code remains private. Approved testers receive the hardened portable build directly
+        and can verify its SHA-256 locally on STOLITH.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+        <label class="block">
+          <span class="block text-[10px] uppercase tracking-[0.12em] text-[var(--color-signal-dim)] mb-1" data-i18n="bm.fieldName">
+            Name or Handle
+          </span>
+          <input
+            id="beta-req-name"
+            type="text"
+            maxlength="80"
+            data-i18n-placeholder="bm.fieldNamePh"
+            placeholder="Your name, handle, or Discord tag"
+            class="w-full px-3 py-2 bg-void border border-[var(--color-line-strong)] text-signal text-xs focus:border-signal focus:outline-none"
+          />
+        </label>
+
+        <label class="block">
+          <span class="block text-[10px] uppercase tracking-[0.12em] text-[var(--color-signal-dim)] mb-1" data-i18n="bm.fieldOs">
+            Operating System
+          </span>
+          <select
+            id="beta-req-os"
+            class="w-full px-3 py-2 bg-void border border-[var(--color-line-strong)] text-signal text-xs focus:border-signal focus:outline-none"
+          >
+            <option value="Windows 11 (x64)">Windows 11 (x64)</option>
+            <option value="Windows 10 (x64)">Windows 10 (x64)</option>
+            <option value="Linux (x64 - Waitlist)">Linux (x64 - Waitlist)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="block font-mono text-xs">
+        <span class="block text-[10px] uppercase tracking-[0.12em] text-[var(--color-signal-dim)] mb-1" data-i18n="bm.fieldGpu">
+          GPU / Hardware
+        </span>
+        <input
+          id="beta-req-gpu"
+          type="text"
+          maxlength="100"
+          data-i18n-placeholder="bm.fieldGpuPh"
+          placeholder="e.g. RTX 4070, RX 7800 XT, Intel Iris Xe"
+          class="w-full px-3 py-2 bg-void border border-[var(--color-line-strong)] text-signal text-xs focus:border-signal focus:outline-none"
+        />
+      </label>
+
+      <label class="block font-mono text-xs">
+        <span class="block text-[10px] uppercase tracking-[0.12em] text-[var(--color-signal-dim)] mb-1" data-i18n="bm.fieldUse">
+          Testing Focus / Use Case
+        </span>
+        <textarea
+          id="beta-req-use"
+          rows="2"
+          maxlength="320"
+          data-i18n-placeholder="bm.fieldUsePh"
+          placeholder="What workflows or apps do you want to test inside Demiarch?"
+          class="w-full px-3 py-2 bg-void border border-[var(--color-line-strong)] text-signal text-xs focus:border-signal focus:outline-none resize-none"
+        ></textarea>
+      </label>
+
+      <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[var(--color-signal-body)]">
+        <input
+          id="beta-req-terms"
+          type="checkbox"
+          class="mt-0.5 cursor-pointer"
+          style="accent-color:#FFFFFF"
+        />
+        <span data-i18n="bm.terms">
+          I understand this is a confidential pre-release beta (no redistribution or reverse
+          engineering) and I will report hardware feedback.
+        </span>
+      </label>
+
+      <div id="beta-req-error" class="hidden font-mono text-[11px] text-critical uppercase" data-i18n="bm.termsRequired">
+        Accept the beta confidentiality terms above to continue.
+      </div>
+
+      <div class="border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
+        <div class="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--color-signal-dim)] mb-1.5" data-i18n="bm.previewLabel">
+          STRUCTURED REQUEST PAYLOAD (ZERO SERVER)
+        </div>
+        <pre id="beta-req-preview" class="font-mono text-[10px] text-[var(--color-signal-body)] whitespace-pre-wrap break-words max-h-[120px] overflow-y-auto"></pre>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <button type="button" id="beta-req-send" class="stolith-btn-primary" data-i18n="bm.sendEmail">
+          Open Email Request &nearr;
+        </button>
+        <button type="button" id="beta-req-copy" class="stolith-btn" data-i18n="bm.copyRequest">
+          Copy Request Text
+        </button>
+        <a href="/vault#access" id="beta-req-vault" class="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--color-signal-dim)] hover:text-signal hover:underline" data-i18n="bm.verifyHint">
+          Already received the ZIP? Verify its SHA-256 locally in the Vault.
+        </a>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="beta-nodes-catalog" set:html={JSON.stringify(gatedNodes)} />
+</div>
+
+<script>
+  import { tClient } from '../core/i18nClient';
+
+  interface BetaNodeInfo {
+    id: string;
+    name: string;
+    version: string;
+    platform: string;
+    filename: string;
+    sha256: string;
+  }
+
+  const modal = document.getElementById('beta-access-modal');
+  const closeBtn = document.getElementById('beta-modal-close');
+  const targetEl = document.getElementById('beta-modal-target');
+  const nameIn = document.getElementById('beta-req-name') as HTMLInputElement | null;
+  const osIn = document.getElementById('beta-req-os') as HTMLSelectElement | null;
+  const gpuIn = document.getElementById('beta-req-gpu') as HTMLInputElement | null;
+  const useIn = document.getElementById('beta-req-use') as HTMLTextAreaElement | null;
+  const termsIn = document.getElementById('beta-req-terms') as HTMLInputElement | null;
+  const errEl = document.getElementById('beta-req-error');
+  const previewEl = document.getElementById('beta-req-preview');
+  const sendBtn = document.getElementById('beta-req-send');
+  const copyBtn = document.getElementById('beta-req-copy');
+  const catalog = JSON.parse(document.getElementById('beta-nodes-catalog')?.textContent ?? '[]') as BetaNodeInfo[];
+  const contactEmail = modal?.dataset.contactEmail ?? 'system.erudia@gmail.com';
+
+  let activeNode: BetaNodeInfo | undefined = catalog[0];
+
+  function buildPayload(): { subject: string; body: string } {
+    const sys = activeNode ? `${activeNode.name} v${activeNode.version}` : 'DemiarchNative';
+    const pkg = activeNode?.filename ?? 'Demiarch-Beta-win-x64.zip';
+    const sha = activeNode?.sha256 ? activeNode.sha256.slice(0, 16) + '...' : 'PENDING';
+    const handle = (nameIn?.value ?? '').trim() || 'Unspecified';
+    const os = osIn?.value ?? 'Windows 11 (x64)';
+    const gpu = (gpuIn?.value ?? '').trim() || 'Unspecified';
+    const focus = (useIn?.value ?? '').trim() || 'General spatial desktop beta evaluation';
+
+    const subject = `[STOLITH BETA REQUEST] ${sys} (${os})`;
+    const body = [
+      `STOLITH BETA ACCESS REQUEST`,
+      `System: ${sys}`,
+      `Target Package: ${pkg} (SHA-256 prefix: ${sha})`,
+      `Tester / Handle: ${handle}`,
+      `OS: ${os}`,
+      `GPU / Hardware: ${gpu}`,
+      `Testing Focus: ${focus}`,
+      `Confidentiality & Non-Redistribution Terms: ACCEPTED`,
+    ].join('\n');
+
+    return { subject, body };
+  }
+
+  function refreshPreview(): void {
+    if (!previewEl) return;
+    const { body } = buildPayload();
+    previewEl.textContent = body;
+  }
+
+  function openModal(nodeId?: string): void {
+    if (!modal) return;
+    if (nodeId) {
+      activeNode = catalog.find((n) => n.id === nodeId) ?? catalog[0];
+    }
+    if (targetEl && activeNode) {
+      targetEl.textContent = `${activeNode.name} v${activeNode.version} · ${activeNode.filename}`;
+    }
+    errEl?.classList.add('hidden');
+    refreshPreview();
+    modal.classList.remove('hidden');
+    window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'beta-access-modal', paused: true } }));
+    nameIn?.focus();
+  }
+
+  function closeModal(): void {
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    window.dispatchEvent(new CustomEvent('stolith:pause-3d', { detail: { source: 'beta-access-modal', paused: false } }));
+  }
+
+  function validateTerms(): boolean {
+    if (termsIn?.checked) {
+      errEl?.classList.add('hidden');
+      return true;
+    }
+    errEl?.classList.remove('hidden');
+    return false;
+  }
+
+  [nameIn, osIn, gpuIn, useIn].forEach((el) => el?.addEventListener('input', refreshPreview));
+  termsIn?.addEventListener('change', () => { if (termsIn.checked) errEl?.classList.add('hidden'); });
+
+  sendBtn?.addEventListener('click', () => {
+    if (!validateTerms()) return;
+    const { subject, body } = buildPayload();
+    window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    if (!validateTerms()) return;
+    const { subject, body } = buildPayload();
+    const full = `To: ${contactEmail}\nSubject: ${subject}\n\n${body}`;
+    await navigator.clipboard.writeText(full);
+    copyBtn.textContent = tClient('bm.copied', 'Copied to Clipboard');
+    setTimeout(() => {
+      copyBtn.textContent = tClient('bm.copyRequest', 'Copy Request Text');
+    }, 1600);
+  });
+
+  document.addEventListener('click', (ev) => {
+    const trigger = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-request-beta]');
+    if (trigger) {
+      ev.preventDefault();
+      openModal(trigger.dataset.requestBeta || undefined);
+      return;
+    }
+    if (ev.target === modal) closeModal();
+  });
+
+  closeBtn?.addEventListener('click', closeModal);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      ev.preventDefault();
+      closeModal();
+    }
+  });
+</script>

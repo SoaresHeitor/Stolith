@@ -77,7 +77,7 @@ Enforcement: scripts/stolith_ascension_gauntlet.ts + Vitest
 - Stack: C++20, Rust, Direct3D, Vulkan, Metal, GPU Compute, SIMD
 - Repository Access: PRIVATE REPOSITORY // CLEARANCE REQUIRED
 - Artifacts:
-  - No public staged binary attached.
+  - `windows`: Windows x64 Public Beta (Portable ZIP · Access on Request) (`Demiarch-Beta-v33.0-win-x64.zip`, GATED_BETA_PACKAGE) - Gated Beta (Access on Request) | SHA-256: `d0ca1393826701c4550c1f6d41feb790e844447e1af9e486d4c0ee6ac8a6eac7`
 - High-Level Capabilities:
   - [0] Memory-Safe Compositor Layer (Native Boundary · Fault Isolation) H=0.22
   - [1] Multi-API Graphics Abstraction (Hardware-Accelerated Cross-Platform Backend) H=0.48

@@ -301,4 +301,34 @@ export const es: TranslationDict = {
   'inv.8.s': 'JS inicial <= 12 KB gzip por ruta, Worker 3D <= 45 KB gzip, cero innerHTML y exportación Air-Gap dinámica.',
   'inv.9.t': 'Higiene, Protección PI y Gauntlet Anti-Slop',
   'inv.9.s': 'Verificación automática: cero módulos muertos, cero enlaces rotos y cero fugas de rutas o secretos.',
+
+  // GATED BETA ACCESS
+  'idx.badgeBeta': 'BETA PÚBLICA',
+  'idx.requestBeta': 'Solicitar Acceso Beta →',
+  'prj.beta': 'Beta →',
+  'node.requestBeta': 'Solicitar Acceso Beta →',
+  'node.betaBannerTitle': 'BETA POR OLEADAS // ACCESO BAJO SOLICITUD',
+  'node.betaBannerBody':
+    'Compilación portátil Windows x64 endurecida (~1,1 MB). Solicita acceso para unirte al grupo beta, recibir el paquete verificado y validar su SHA-256 abajo.',
+  'node.betaShaLabel': 'SHA-256 OFICIAL DEL PAQUETE',
+  'vlt.statusBeta': 'BETA // BAJO SOLICITUD',
+  'vlt.requestBeta': 'Solicitar Beta →',
+  'bm.title': 'SOLICITUD DE ACCESO BETA // REGISTRO DE COHORTE',
+  'bm.subtitle':
+    'El código fuente permanece privado. Los probadores aprobados reciben el paquete portátil endurecido directamente y pueden verificar su SHA-256 localmente en STOLITH.',
+  'bm.fieldName': 'Nombre o Alias',
+  'bm.fieldNamePh': 'Tu nombre, alias o usuario de Discord',
+  'bm.fieldOs': 'Sistema Operativo',
+  'bm.fieldGpu': 'GPU / Hardware',
+  'bm.fieldGpuPh': 'ej. RTX 4070, RX 7800 XT, Intel Iris Xe',
+  'bm.fieldUse': 'Enfoque de Prueba / Uso',
+  'bm.fieldUsePh': '¿Qué flujos o aplicaciones deseas probar dentro de Demiarch?',
+  'bm.terms':
+    'Entiendo que esta es una beta confidencial previa al lanzamiento (sin redistribución ni ingeniería inversa) y reportaré comentarios de hardware.',
+  'bm.previewLabel': 'SOLICITUD ESTRUCTURADA (CERO SERVIDOR)',
+  'bm.sendEmail': 'Abrir Solicitud por Correo ↗',
+  'bm.copyRequest': 'Copiar Texto de Solicitud',
+  'bm.copied': 'Copiado al Portapapeles',
+  'bm.termsRequired': 'Acepta los términos de confidencialidad de la beta arriba para continuar.',
+  'bm.verifyHint': '¿Ya recibiste el ZIP? Verifica su SHA-256 localmente en el Vault.',
 };

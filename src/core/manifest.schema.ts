@@ -19,8 +19,8 @@ export const LocalArtifactSchema = z
     platform: z.enum(['web', 'linux', 'windows', 'android', 'wasm']),
     label: z.string().min(2),
     filename: z.string().min(1),
-    href: z.string().min(1), // ONLY verified live URL or existing local /releases/... file
-    kind: z.enum(['LIVE_DEPLOYMENT', 'LOCAL_STAGED_BINARY']),
+    href: z.string().min(1), // Verified live URL, local /releases/... file, or #request-beta for gated beta
+    kind: z.enum(['LIVE_DEPLOYMENT', 'LOCAL_STAGED_BINARY', 'GATED_BETA_PACKAGE']),
     verifiedSha256: z
       .string()
       .regex(REAL_SHA256_RE)
@@ -37,6 +37,22 @@ export const LocalArtifactSchema = z
         path: ['href'],
         message: 'LOCAL_STAGED_BINARY must point to a real file inside /releases/.',
       });
+    }
+    if (a.kind === 'GATED_BETA_PACKAGE') {
+      if (a.href !== '#request-beta') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['href'],
+          message: 'GATED_BETA_PACKAGE must use href "#request-beta" and never expose a public binary URL.',
+        });
+      }
+      if (a.verifiedSha256 === null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['verifiedSha256'],
+          message: 'GATED_BETA_PACKAGE must publish a real verifiedSha256 digest.',
+        });
+      }
     }
     if (
       /github\.com\/.*\/(releases|archive)/i.test(a.href) ||
