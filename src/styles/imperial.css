@@ -144,22 +144,36 @@
   color: #050505;
 }
 
-/* EXHIBITION OVERLAY SCRIM (NO BLUR, STRICT 1-BIT VOID ALPHA) */
+/* EXHIBITION OVERLAY SCRIM (NO BLUR, STRICT 1-BIT VOID ALPHA + LAYER CONTAINMENT) */
 .exhibition-panel {
-  background-color: rgba(5, 5, 5, 0.90);
+  background-color: rgba(5, 5, 5, 0.92);
   border: 1px solid var(--color-line-strong);
+  contain: layout style paint;
 }
 
 .exhibition-panel-soft {
-  background-color: rgba(5, 5, 5, 0.78);
+  background-color: rgba(5, 5, 5, 0.84);
   border: 1px solid var(--color-line);
+  contain: layout style paint;
 }
 
-/* EVIDENCE SCREENSHOT OPTICAL MODES */
-.evidence-img {
-  transition: filter 140ms linear;
+/* COMPOSITOR ISOLATION FOR 3D STAGE & OFFSCREEN CHAPTERS */
+[data-stage] {
+  contain: strict;
+  transform: translateZ(0);
 }
 
+[data-gpu-canvas] {
+  image-rendering: pixelated;
+  contain: strict;
+}
+
+[data-chapter]:not(#chapter-00) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* EVIDENCE SCREENSHOT OPTICAL MODES (NO TRANSITION JANK DURING SCROLL) */
 .evidence-img[data-optical="1bit"] {
   filter: grayscale(1) contrast(1.28) brightness(1.08);
 }

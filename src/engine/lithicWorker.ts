@@ -30,6 +30,7 @@ export type WorkerInboundMsg =
     }
   | { type: 'RESIZE'; width: number; height: number; dpr: number }
   | { type: 'SET_PAUSED'; paused: boolean }
+  | { type: 'SET_SCROLLING'; scrolling: boolean }
   | {
       type: 'SET_STATE';
       targetYaw?: number;
@@ -50,9 +51,11 @@ export type WorkerOutboundMsg =
   | { type: 'TELEMETRY'; fps: number; idle: boolean; scale?: number }
   | { type: 'DEGRADE_TO_SVG'; reason: string };
 
-const WATCHDOG_FRAME_MS = 26.0;
-const WATCHDOG_BREACH_LIMIT = 14;
-const SCALE_STEPS = [1.0, 0.72, 0.5, 0.36] as const;
+const WATCHDOG_FRAME_MS = 22.0;
+const WATCHDOG_PASSIVE_MS = PASSIVE_ORBIT_INTERVAL_MS + 14.0;
+const WATCHDOG_BREACH_LIMIT = 8;
+const SCALE_STEPS = [0.78, 0.60, 0.46, 0.34] as const;
+const MAX_RAYMARCH_PIXELS = 420_000; // ~864x486 cap: 5x-9x less GPU fill-rate on 1080p/4K with razor-sharp 1-bit pixels
 const ASCII_CELL_PX = 8.0;
 const ASCII_EDGE_THRESHOLD = 0.24;
 const ASCII_PASS1_DIVISOR = 4; // 16x fewer Pass-1 fragments in ASCII mode
@@ -73,6 +76,12 @@ let pass2Sampler: GPUSampler | null = null;
 let offscreenTex: GPUTexture | null = null;
 let pass2BindGroup: GPUBindGroup | null = null;
 
+// Preallocated uniform scratch buffers (zero per-frame GC allocations)
+const pass1Buf = new ArrayBuffer(80);
+const pass1F32 = new Float32Array(pass1Buf);
+const pass1U32 = new Uint32Array(pass1Buf);
+const pass2F32 = new Float32Array(4);
+
 let width = 640;
 let height = 480;
 let scaleIdx = 0;
@@ -83,6 +92,7 @@ let autoOrbit = false;
 let stageMode: 0 | 1 = 0;
 let arrivalStartTs = 0;
 let paused = false;
+let scrolling = false;
 let degrading = false;
 
 const yaw: SpringChannel = createSpring(0.28);
@@ -103,7 +113,10 @@ let fastFrames = 0;
 let lastTelemetryTs = 0;
 
 function currentScale(): number {
-  return SCALE_STEPS[scaleIdx] ?? 0.5;
+  const stepScale = SCALE_STEPS[scaleIdx] ?? 0.46;
+  const area = Math.max(1, width * height);
+  const pixelCapScale = Math.sqrt(MAX_RAYMARCH_PIXELS / area);
+  return Math.min(stepScale, pixelCapScale);
 }
 
 function isSpringPending(s: SpringChannel): boolean {
@@ -112,7 +125,6 @@ function isSpringPending(s: SpringChannel): boolean {
 
 function applyCanvasSize(): { physW: number; physH: number } {
   const scale = currentScale();
-  // Cap raymarch backing store at CSS 1x scaled down by adaptive governor (saves 4x-16x pixels)
   const physW = Math.max(120, Math.floor(width * scale));
   const physH = Math.max(90, Math.floor(height * scale));
   if (context) {
@@ -180,46 +192,47 @@ function renderFrame(now: number): void {
   }
 
   const inArrival = arrivalStartTs > 0 && now - arrivalStartTs < ARRIVAL_DURATION_MS;
-  const passiveOrbitOnly =
-    autoOrbit &&
-    !inArrival &&
-    !isSpringPending(yaw) &&
-    !isSpringPending(pitch) &&
-    !isSpringPending(sliceY) &&
-    !isSpringPending(zoom) &&
-    !isSpringPending(offsetX) &&
-    !isSpringPending(offsetY);
+  const springsPending =
+    isSpringPending(yaw) ||
+    isSpringPending(pitch) ||
+    isSpringPending(sliceY) ||
+    isSpringPending(zoom) ||
+    isSpringPending(offsetX) ||
+    isSpringPending(offsetY);
+  const passiveOrbitOnly = autoOrbit && !inArrival && !springsPending;
+  const throttled = passiveOrbitOnly || scrolling;
 
-  // Passive 30 FPS orbit frame-pacing (~70% GPU savings); active drags/morphs run uncapped at 120-144 FPS
-  if (passiveOrbitOnly && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
+  // Pace passive orbit & active page scrolling at 30 FPS so browser scroll compositor stays 100% fluid
+  if (throttled && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
     rafId = self.requestAnimationFrame(renderFrame);
     return;
   }
 
   const dtMs = Math.max(1, now - lastDrawTs);
   lastDrawTs = now;
-  const dt = Math.min(dtMs / 1000, passiveOrbitOnly ? 0.1 : 0.05);
+  const dt = Math.min(dtMs / 1000, throttled ? 0.1 : 0.05);
 
-  // Adaptive resolution governor + unbounded watchdog (skip during intentional 30 FPS passive orbit)
-  if (!passiveOrbitOnly) {
-    if (dtMs > WATCHDOG_FRAME_MS) {
-      fastFrames = 0;
-      slowFrames += dtMs >= 120 ? 3 : 1;
-      if (slowFrames >= WATCHDOG_BREACH_LIMIT) {
-        slowFrames = 0;
-        if (scaleIdx < SCALE_STEPS.length - 1) {
-          scaleIdx += 1;
-          const { physW, physH } = applyCanvasSize();
-          recreateOffscreenTargets(physW, physH);
-        } else {
-          degrade('FRAME_TIME_BREACH');
-          return;
-        }
+  // Adaptive resolution governor (monitors BOTH active AND passive/scroll deadlines)
+  const budgetMs = throttled ? WATCHDOG_PASSIVE_MS : WATCHDOG_FRAME_MS;
+  if (dtMs > budgetMs) {
+    fastFrames = 0;
+    slowFrames += dtMs >= 90 ? 3 : 1;
+    if (slowFrames >= WATCHDOG_BREACH_LIMIT) {
+      slowFrames = 0;
+      if (scaleIdx < SCALE_STEPS.length - 1) {
+        scaleIdx += 1;
+        const { physW, physH } = applyCanvasSize();
+        recreateOffscreenTargets(physW, physH);
+      } else {
+        degrade('FRAME_TIME_BREACH');
+        return;
       }
-    } else {
-      slowFrames = Math.max(0, slowFrames - 1);
+    }
+  } else {
+    slowFrames = Math.max(0, slowFrames - 1);
+    if (!throttled && dtMs < 11) {
       fastFrames += 1;
-      if (fastFrames > 90 && scaleIdx > 0) {
+      if (fastFrames > 240 && scaleIdx > 0) {
         fastFrames = 0;
         scaleIdx -= 1;
         const { physW, physH } = applyCanvasSize();
@@ -251,23 +264,24 @@ function renderFrame(now: number): void {
   const p1W = isAscii ? Math.max(32, Math.ceil(physW / ASCII_PASS1_DIVISOR)) : physW;
   const p1H = isAscii ? Math.max(24, Math.ceil(physH / ASCII_PASS1_DIVISOR)) : physH;
 
-  const u1 = new ArrayBuffer(64);
-  const f32 = new Float32Array(u1);
-  const u32 = new Uint32Array(u1);
-  f32[0] = p1W;
-  f32[1] = p1H;
-  f32[2] = now / 1000;
-  f32[3] = sliceY.val;
-  f32[4] = yaw.val;
-  f32[5] = pitch.val;
-  u32[6] = renderMode;
-  f32[7] = sliceCount;
-  u32[8] = geometryId;
-  f32[9] = zoom.val;
-  f32[10] = offsetX.val;
-  f32[11] = offsetY.val;
-  u32[12] = stageMode;
-  device.queue.writeBuffer(pass1UniformBuffer, 0, u1);
+  pass1F32[0] = p1W;
+  pass1F32[1] = p1H;
+  pass1F32[2] = now * 0.001;
+  pass1F32[3] = sliceY.val;
+  pass1F32[4] = yaw.val;
+  pass1F32[5] = pitch.val;
+  pass1U32[6] = renderMode;
+  pass1F32[7] = sliceCount;
+  pass1U32[8] = geometryId;
+  pass1F32[9] = zoom.val;
+  pass1F32[10] = offsetX.val;
+  pass1F32[11] = offsetY.val;
+  pass1U32[12] = stageMode;
+  pass1F32[13] = Math.cos(yaw.val);
+  pass1F32[14] = Math.sin(yaw.val);
+  pass1F32[15] = Math.cos(pitch.val);
+  pass1F32[16] = Math.sin(pitch.val);
+  device.queue.writeBuffer(pass1UniformBuffer, 0, pass1Buf);
 
   const encoder = device.createCommandEncoder();
   const swapView = context.getCurrentTexture().createView();
@@ -288,8 +302,11 @@ function renderFrame(now: number): void {
     p1.draw(3);
     p1.end();
 
-    const u2 = new Float32Array([physW, physH, Math.max(4, ASCII_CELL_PX * currentScale()), ASCII_EDGE_THRESHOLD]);
-    device.queue.writeBuffer(pass2UniformBuffer, 0, u2);
+    pass2F32[0] = physW;
+    pass2F32[1] = physH;
+    pass2F32[2] = Math.max(4, ASCII_CELL_PX * currentScale());
+    pass2F32[3] = ASCII_EDGE_THRESHOLD;
+    device.queue.writeBuffer(pass2UniformBuffer, 0, pass2F32);
 
     const p2 = encoder.beginRenderPass({
       colorAttachments: [
@@ -329,7 +346,7 @@ function renderFrame(now: number): void {
   if (!stillMoving) {
     self.postMessage({ type: 'TELEMETRY', fps: 0, idle: true, scale: currentScale() } satisfies WorkerOutboundMsg);
   } else {
-    if (now - lastTelemetryTs > 180) {
+    if (now - lastTelemetryTs > 260) {
       lastTelemetryTs = now;
       const fps = Math.min(240, Math.max(1, Math.round(1000 / dtMs)));
       self.postMessage({ type: 'TELEMETRY', fps, idle: false, scale: currentScale() } satisfies WorkerOutboundMsg);
@@ -345,14 +362,16 @@ async function initWebGPU(canvas: OffscreenCanvas): Promise<void> {
   }
 
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) {
-    degrade('NO_GPU_ADAPTER');
+  const info = (adapter as (GPUAdapter & { info?: { isFallbackAdapter?: boolean; architecture?: string } }) | null)?.info;
+  const isSw = Boolean(info?.isFallbackAdapter || info?.architecture?.toLowerCase().includes('swiftshader'));
+  if (!adapter || isSw) {
+    degrade('NO_HARDWARE_GPU_ADAPTER');
     return;
   }
 
   device = await adapter.requestDevice();
-  device.lost.then((info) => {
-    if (!degrading) degrade(`DEVICE_LOST:${info.reason}`);
+  device.lost.then((lostInfo) => {
+    if (!degrading) degrade(`DEVICE_LOST:${lostInfo.reason}`);
   });
 
   context = canvas.getContext('webgpu');
@@ -382,7 +401,7 @@ async function initWebGPU(canvas: OffscreenCanvas): Promise<void> {
   });
 
   pass1UniformBuffer = device.createBuffer({
-    size: 64,
+    size: 80,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
@@ -423,7 +442,6 @@ self.onmessage = (ev: MessageEvent<WorkerInboundMsg>) => {
   if (msg.type === 'INIT') {
     width = msg.width;
     height = msg.height;
-    // Start conservatively at 0.75x on smaller/lower-DPR displays, 1.0x on large desktop
     scaleIdx = msg.width < 600 ? 1 : 0;
     sliceCount = msg.sliceCount;
     if (msg.geometryId !== undefined) geometryId = msg.geometryId;
@@ -431,7 +449,6 @@ self.onmessage = (ev: MessageEvent<WorkerInboundMsg>) => {
     if (msg.autoOrbit !== undefined) autoOrbit = msg.autoOrbit;
     if (msg.stageMode !== undefined) stageMode = msg.stageMode;
     if (stageMode === 1) {
-      // Exhibition arrival keeps hero monument fully visible on frame 0; sweep yaw & zoom instead
       sliceY.val = 1.0;
       sliceY.target = 1.0;
       sliceY.vel = 0;
@@ -452,8 +469,9 @@ self.onmessage = (ev: MessageEvent<WorkerInboundMsg>) => {
       offsetY.val = msg.offsetY;
       offsetY.target = msg.offsetY;
     }
-    msg.canvas.width = Math.max(120, Math.floor(width * currentScale()));
-    msg.canvas.height = Math.max(90, Math.floor(height * currentScale()));
+    const initScale = currentScale();
+    msg.canvas.width = Math.max(120, Math.floor(width * initScale));
+    msg.canvas.height = Math.max(90, Math.floor(height * initScale));
     void initWebGPU(msg.canvas);
   } else if (msg.type === 'RESIZE' && context) {
     width = msg.width;
@@ -468,8 +486,11 @@ self.onmessage = (ev: MessageEvent<WorkerInboundMsg>) => {
       rafId = null;
       self.postMessage({ type: 'TELEMETRY', fps: 0, idle: true, scale: currentScale() } satisfies WorkerOutboundMsg);
     } else if (!paused) {
+      lastDrawTs = performance.now();
       scheduleRender();
     }
+  } else if (msg.type === 'SET_SCROLLING') {
+    scrolling = msg.scrolling;
   } else if (msg.type === 'SET_STATE') {
     if (msg.targetYaw !== undefined) yaw.target = msg.targetYaw;
     if (msg.targetPitch !== undefined) pitch.target = msg.targetPitch;

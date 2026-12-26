@@ -1,6 +1,7 @@
 /**
- * STOLITH v6.2 - Deterministic viewport-center chapter choreographer.
- * Immune to tall-card IntersectionObserver threshold failures & fast-scroll desyncs (A-06).
+ * STOLITH v6.2 - Zero-layout-thrash viewport-center chapter choreographer.
+ * Caches chapter offsets on resize (zero per-scroll getBoundingClientRect calls)
+ * and signals scroll-active throttling to the background 3D stage.
  */
 export function mountExhibitionChoreography(
   chapters: readonly HTMLElement[],
@@ -10,6 +11,25 @@ export function mountExhibitionChoreography(
 
   let activeId = '';
   let scheduled = false;
+  let scrollIdleTimer: number | null = null;
+  let isScrolling = false;
+  let lastDocHeight = 0;
+  let bounds: Array<{ el: HTMLElement; top: number; bottom: number }> = [];
+
+  const measureBounds = (): void => {
+    const scrollY = window.scrollY;
+    lastDocHeight = document.documentElement.scrollHeight;
+    bounds = chapters.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el, top: r.top + scrollY, bottom: r.bottom + scrollY };
+    });
+  };
+
+  const setScrolling = (next: boolean): void => {
+    if (isScrolling === next) return;
+    isScrolling = next;
+    window.dispatchEvent(new CustomEvent('stolith:scroll-3d', { detail: { scrolling: next } }));
+  };
 
   const activate = (el: HTMLElement): void => {
     if (activeId === el.id) return;
@@ -33,7 +53,7 @@ export function mountExhibitionChoreography(
           renderMode: Number(el.dataset.choreoKernel ?? '0') as 0 | 1 | 2,
           doctrineCritical: el.dataset.choreoCritical === 'true',
           offsetX: isNarrow ? 0 : Number(el.dataset.choreoOffsetX ?? '0'),
-          offsetY: Number(el.dataset.choreoOffsetY ?? '0'),
+          offsetY: isNarrow ? 0 : Number(el.dataset.choreoOffsetY ?? '0'),
           zoom: isNarrow ? 4.35 : Number(el.dataset.choreoZoom ?? '4.45'),
           yaw: Number(el.dataset.choreoYaw ?? '0.5'),
           pitch: Number(el.dataset.choreoPitch ?? '0.24'),
@@ -45,23 +65,39 @@ export function mountExhibitionChoreography(
 
   const evaluateNearestChapter = (): void => {
     scheduled = false;
-    const midY = window.innerHeight * 0.48;
-    let bestEl = chapters[0]!;
+    if (bounds.length === 0 || document.documentElement.scrollHeight !== lastDocHeight) {
+      measureBounds();
+    }
+    const midY = window.scrollY + window.innerHeight * 0.48;
+    let bestEl = bounds[0]!.el;
     let bestDist = Number.POSITIVE_INFINITY;
 
-    for (const el of chapters) {
-      const r = el.getBoundingClientRect();
-      // If chapter spans viewport midpoint, distance is 0 (deterministic priority)
-      const dist = r.top <= midY && r.bottom >= midY ? 0 : Math.min(Math.abs(r.top - midY), Math.abs(r.bottom - midY));
+    for (const b of bounds) {
+      const dist = b.top <= midY && b.bottom >= midY ? 0 : Math.min(Math.abs(b.top - midY), Math.abs(b.bottom - midY));
       if (dist < bestDist) {
         bestDist = dist;
-        bestEl = el;
+        bestEl = b.el;
       }
     }
     activate(bestEl);
   };
 
-  const onScrollOrResize = (): void => {
+  const onScroll = (): void => {
+    setScrolling(true);
+    if (scrollIdleTimer !== null) window.clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = window.setTimeout(() => {
+      scrollIdleTimer = null;
+      setScrolling(false);
+    }, 140);
+
+    if (!scheduled) {
+      scheduled = true;
+      requestAnimationFrame(evaluateNearestChapter);
+    }
+  };
+
+  const onResize = (): void => {
+    measureBounds();
     if (!scheduled) {
       scheduled = true;
       requestAnimationFrame(evaluateNearestChapter);
@@ -74,6 +110,7 @@ export function mountExhibitionChoreography(
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const modalOpen =
       !document.getElementById('command-matrix-modal')?.classList.contains('hidden') ||
+      !document.getElementById('beta-access-modal')?.classList.contains('hidden') ||
       !document.getElementById('stolith-evidence-lightbox')?.classList.contains('hidden');
     if (modalOpen) return;
 
@@ -88,14 +125,17 @@ export function mountExhibitionChoreography(
     }
   };
 
-  window.addEventListener('scroll', onScrollOrResize, { passive: true });
-  window.addEventListener('resize', onScrollOrResize, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('keydown', onKeyDown);
+  measureBounds();
   evaluateNearestChapter();
 
   return () => {
-    window.removeEventListener('scroll', onScrollOrResize);
-    window.removeEventListener('resize', onScrollOrResize);
+    if (scrollIdleTimer !== null) window.clearTimeout(scrollIdleTimer);
+    setScrolling(false);
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onResize);
     window.removeEventListener('keydown', onKeyDown);
   };
 }

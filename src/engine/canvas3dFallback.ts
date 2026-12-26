@@ -28,6 +28,7 @@ export interface Canvas3DController {
     stageMode?: 0 | 1;
   }) => void;
   setPaused: (paused: boolean) => void;
+  setScrolling: (scrolling: boolean) => void;
   resize: (width: number, height: number, dpr: number) => void;
   destroy: () => void;
 }
@@ -149,6 +150,7 @@ export function initCanvas3DFallback(
   let geometryId: MonumentGeometryId = initialGeom;
   let autoOrbit = false;
   let paused = false;
+  let scrolling = false;
   let seeded = false;
   let stageMode: 0 | 1 = initialStageMode;
   let rafId: number | null = null;
@@ -288,14 +290,15 @@ export function initCanvas3DFallback(
     if (destroyed || paused) return;
 
     const passiveOrbitOnly = autoOrbit && !anyPending();
-    if (passiveOrbitOnly && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
+    const throttled = passiveOrbitOnly || scrolling;
+    if (throttled && now - lastDrawTs < PASSIVE_ORBIT_INTERVAL_MS) {
       rafId = requestAnimationFrame(tick);
       return;
     }
 
     const dtMs = Math.max(1, now - lastDrawTs);
     lastDrawTs = now;
-    const dt = Math.min(passiveOrbitOnly ? 0.1 : 0.05, dtMs / 1000);
+    const dt = Math.min(throttled ? 0.1 : 0.05, dtMs / 1000);
 
     let movingYaw = false;
     if (passiveOrbitOnly) {
@@ -388,12 +391,17 @@ export function initCanvas3DFallback(
         rafId = null;
         onTelemetry?.(0, true);
       } else {
+        lastDrawTs = performance.now();
         syncLoop();
       }
     },
+    setScrolling: (s) => {
+      scrolling = s;
+    },
     resize: (width, height) => {
-      w = Math.max(120, Math.floor(width));
-      h = Math.max(90, Math.floor(height));
+      const cap = Math.min(1, Math.sqrt(520_000 / Math.max(1, width * height)));
+      w = Math.max(120, Math.floor(width * cap));
+      h = Math.max(90, Math.floor(height * cap));
       draw();
     },
     destroy: () => {

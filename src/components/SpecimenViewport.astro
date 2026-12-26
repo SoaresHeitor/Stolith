@@ -481,17 +481,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
         return;
       }
 
-      let canUseWebGPU = false;
-      if ('gpu' in navigator && typeof activeCanvas.transferControlToOffscreen === 'function') {
-        try {
-          const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-          const info = (adapter as (GPUAdapter & { info?: { isFallbackAdapter?: boolean; architecture?: string } }) | null)?.info;
-          const isSw = Boolean(info?.isFallbackAdapter || info?.architecture?.toLowerCase().includes('swiftshader'));
-          canUseWebGPU = Boolean(adapter && !isSw);
-        } catch {
-          canUseWebGPU = false;
-        }
-      }
+      let canUseWebGPU = 'gpu' in navigator && typeof activeCanvas.transferControlToOffscreen === 'function';
 
       if (canUseWebGPU) {
         try {
@@ -511,7 +501,13 @@ const treeRows = flattenSpatialTree(effectiveTree);
             } else if (ev.data.type === 'DEGRADE_TO_SVG') {
               wInst.terminate();
               worker = null;
-              void bootCanvas3D(true);
+              if (ev.data.reason === 'NO_HARDWARE_GPU_ADAPTER' || ev.data.reason === 'NO_WEBGPU_CONTEXT') {
+                const fresh = createFreshCanvas();
+                if (fresh) void bootWebGL2(w, h);
+                else void bootCanvas3D(true);
+              } else {
+                void bootCanvas3D(true);
+              }
             }
           };
           wInst.postMessage(
@@ -565,7 +561,7 @@ const treeRows = flattenSpatialTree(effectiveTree);
         { signal: ac.signal },
       );
 
-      // Ref-counted GPU freeze bus (Lightbox / CommandMatrix -> 0% background GPU burn)
+      // Ref-counted GPU freeze bus (Lightbox / CommandMatrix / BetaModal -> 0% background GPU burn)
       window.addEventListener(
         'stolith:pause-3d',
         ((ev: CustomEvent<{ source: string; paused: boolean }>) => {
@@ -573,6 +569,18 @@ const treeRows = flattenSpatialTree(effectiveTree);
           if (paused) pauseLocks.add(source);
           else pauseLocks.delete(source);
           applyPauseState();
+        }) as EventListener,
+        { signal: ac.signal },
+      );
+
+      // Scroll-active 30-FPS pacing bus (prevents 144 FPS raymarch contention during page scroll)
+      window.addEventListener(
+        'stolith:scroll-3d',
+        ((ev: CustomEvent<{ scrolling: boolean }>) => {
+          const s = ev.detail.scrolling;
+          if (worker) worker.postMessage({ type: 'SET_SCROLLING', scrolling: s });
+          glCtrl?.setScrolling(s);
+          c2dCtrl?.setScrolling(s);
         }) as EventListener,
         { signal: ac.signal },
       );
